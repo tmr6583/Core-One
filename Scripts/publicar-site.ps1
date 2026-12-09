@@ -1,4 +1,4 @@
-﻿# Compila, testa e publica no GitHub Pages o código do simulador e o build (dist/) da Core One.
+# Compila, testa e publica no GitHub Pages o código do simulador e o build (dist/) da Core One.
 # Repositório público único: tmr6583/Core-One (somente código do simulador + site; documentos internos permanecem apenas locais).
 # Trava de segurança: aborta se detectar documentos privados (Dados/, OLD/, Contexto.md, PDF, DOCX, MD) ou nomes de autoria da planta,
 # tanto no build (dist/) quanto no código copiado para o repositório público.
