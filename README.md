@@ -2,7 +2,7 @@
 
 Simulador do studio de movimento + salas de atendimento da Core One.
 
-Site publicado: https://tmr6583.github.io/core-one-simulador/
+Site publicado: https://tmr6583.github.io/Core-One/
 
 ## Código
 
