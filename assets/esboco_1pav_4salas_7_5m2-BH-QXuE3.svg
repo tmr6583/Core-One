@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1450" viewBox="0 0 1100 1450" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1100" height="1450" fill="#ffffff"/>
+
+  <!-- Título -->
+  <text x="40" y="34" font-size="24" font-weight="bold" fill="#14242e">ESBOÇO ESQUEMÁTICO — 1º PAVIMENTO: 4 SALAS DE 7,5 m²</text>
+  <text x="40" y="58" font-size="14" fill="#333">Fora da zona CONFERIR · medidas aproximadas da planta R0 (±0,2 m) · não é projeto executivo</text>
+
+  <!-- Contorno da área segura (fora de CONFERIR) -->
+  <polygon points="465,70 995,70 995,330 820,330 820,1020 466,1020 466,1360 50,1360 50,610 466,610"
+           fill="#f4f6f7" stroke="#14242e" stroke-width="4"/>
+
+  <!-- Circulação e apoio (fundo) -->
+  <rect x="755" y="70" width="240" height="260" fill="#fbf1e6" stroke="#b5651d" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="875" y="190" font-size="14" text-anchor="middle" fill="#7a4312">Água/café</text>
+  <text x="875" y="210" font-size="13" text-anchor="middle" fill="#7a4312">e apoio</text>
+
+  <!-- Escada existente -->
+  <rect x="664" y="447" width="141" height="573" fill="#ffffff" stroke="#14242e" stroke-width="2"/>
+  <g stroke="#14242e" stroke-width="1">
+    <line x1="664" y1="480" x2="805" y2="480"/>
+    <line x1="664" y1="513" x2="805" y2="513"/>
+    <line x1="664" y1="546" x2="805" y2="546"/>
+    <line x1="664" y1="579" x2="805" y2="579"/>
+    <line x1="664" y1="612" x2="805" y2="612"/>
+    <line x1="664" y1="645" x2="805" y2="645"/>
+    <line x1="664" y1="678" x2="805" y2="678"/>
+    <line x1="664" y1="711" x2="805" y2="711"/>
+    <line x1="664" y1="744" x2="805" y2="744"/>
+    <line x1="664" y1="777" x2="805" y2="777"/>
+    <line x1="664" y1="810" x2="805" y2="810"/>
+    <line x1="664" y1="843" x2="805" y2="843"/>
+    <line x1="664" y1="876" x2="805" y2="876"/>
+    <line x1="664" y1="909" x2="805" y2="909"/>
+    <line x1="664" y1="942" x2="805" y2="942"/>
+    <line x1="664" y1="975" x2="805" y2="975"/>
+  </g>
+  <text x="735" y="1060" font-size="14" text-anchor="middle" fill="#14242e">Escada</text>
+
+  <!-- Corredor (circulação) -->
+  <rect x="300" y="610" width="166" height="410" fill="#ffffff" stroke="#888" stroke-dasharray="5 4"/>
+  <text x="383" y="800" font-size="14" text-anchor="middle" fill="#555">Circulação</text>
+
+  <!-- Sala A: 2,55 × 3,00 m -->
+  <rect x="465" y="70" width="255" height="300" fill="#d9f0ec" stroke="#0f6f63" stroke-width="3"/>
+  <text x="640" y="200" font-size="18" font-weight="bold" text-anchor="middle" fill="#0f6f63">SALA A</text>
+  <text x="640" y="226" font-size="15" text-anchor="middle" fill="#0f6f63">7,65 m²</text>
+  <text x="640" y="248" font-size="13" text-anchor="middle" fill="#0f6f63">2,55 × 3,00 m</text>
+
+  <!-- Sala B: 1,98 × 3,80 m -->
+  <rect x="466" y="450" width="198" height="380" fill="#d9f0ec" stroke="#0f6f63" stroke-width="3"/>
+  <text x="610" y="600" font-size="18" font-weight="bold" text-anchor="middle" fill="#0f6f63">SALA B</text>
+  <text x="610" y="626" font-size="15" text-anchor="middle" fill="#0f6f63">7,52 m²</text>
+  <text x="610" y="648" font-size="13" text-anchor="middle" fill="#0f6f63">1,98 × 3,80 m</text>
+
+  <!-- Sala C: 2,50 × 3,00 m -->
+  <rect x="50" y="610" width="250" height="300" fill="#d9f0ec" stroke="#0f6f63" stroke-width="3"/>
+  <text x="222" y="740" font-size="18" font-weight="bold" text-anchor="middle" fill="#0f6f63">SALA C</text>
+  <text x="222" y="766" font-size="15" text-anchor="middle" fill="#0f6f63">7,50 m²</text>
+  <text x="222" y="788" font-size="13" text-anchor="middle" fill="#0f6f63">2,50 × 3,00 m</text>
+
+  <!-- Sala D: 2,50 × 3,00 m -->
+  <rect x="50" y="910" width="250" height="300" fill="#d9f0ec" stroke="#0f6f63" stroke-width="3"/>
+  <text x="222" y="1040" font-size="18" font-weight="bold" text-anchor="middle" fill="#0f6f63">SALA D</text>
+  <text x="222" y="1066" font-size="15" text-anchor="middle" fill="#0f6f63">7,50 m²</text>
+  <text x="222" y="1088" font-size="13" text-anchor="middle" fill="#0f6f63">2,50 × 3,00 m</text>
+
+  <!-- Copa: 1,66 × 3,00 m (~5 m²) -->
+  <rect x="300" y="1020" width="166" height="300" fill="#fbf1e6" stroke="#b5651d" stroke-width="3"/>
+  <text x="383" y="1160" font-size="16" font-weight="bold" text-anchor="middle" fill="#7a4312">COPA</text>
+  <text x="383" y="1184" font-size="14" text-anchor="middle" fill="#7a4312">~5,0 m²</text>
+  <text x="383" y="1204" font-size="12" text-anchor="middle" fill="#7a4312">1,66 × 3,00 m</text>
+
+  <!-- Legenda e notas -->
+  <rect x="40" y="1385" width="1020" height="50" fill="#ffffff" stroke="#ccc"/>
+  <text x="52" y="1406" font-size="13" fill="#333">Total das 4 salas: 30,17 m² (meta 30,00 m²). Cada sala tem lavatório a prever (RDC 50). Sala C e D: porta pela circulação.</text>
+  <text x="52" y="1426" font-size="13" fill="#333">Sala B tem 1,98 m de largura: confirmar dimensão mínima com a SUBVISA-RJ. Escada e paredes internas a confirmar pelo arquiteto.</text>
+
+  <!-- Mobília por sala: 1 maca, 1 armário pequeno e 1 pia (lavatório) -->
+  <g stroke="#0f6f63" stroke-width="2" fill="#ffffff">
+    <!-- Sala A -->
+    <rect x="495" y="120" width="65" height="190"/>
+    <rect x="640" y="80" width="40" height="60"/>
+    <rect x="640" y="300" width="45" height="40"/>
+    <!-- Sala B -->
+    <rect x="490" y="500" width="65" height="190"/>
+    <rect x="600" y="470" width="40" height="60"/>
+    <rect x="600" y="740" width="45" height="40"/>
+    <!-- Sala C -->
+    <rect x="80" y="650" width="65" height="190"/>
+    <rect x="220" y="630" width="40" height="60"/>
+    <rect x="220" y="830" width="45" height="40"/>
+    <!-- Sala D -->
+    <rect x="80" y="950" width="65" height="190"/>
+    <rect x="220" y="930" width="40" height="60"/>
+    <rect x="220" y="1130" width="45" height="40"/>
+  </g>
+  <g font-size="11" fill="#0f6f63" text-anchor="middle">
+    <text x="527" y="222">maca</text>
+    <text x="660" y="118">armário</text>
+    <text x="662" y="326">pia</text>
+    <text x="522" y="602">maca</text>
+    <text x="620" y="508">armário</text>
+    <text x="622" y="766">pia</text>
+    <text x="112" y="752">maca</text>
+    <text x="240" y="668">armário</text>
+    <text x="242" y="866">pia</text>
+    <text x="112" y="1052">maca</text>
+    <text x="240" y="968">armário</text>
+    <text x="242" y="1166">pia</text>
+  </g>
+
+  <!-- Norte e escala -->
+  <text x="1040" y="90" font-size="16" font-weight="bold" text-anchor="middle" fill="#14242e">N</text>
+  <line x1="1040" y1="100" x2="1040" y2="150" stroke="#14242e" stroke-width="3"/>
+  <text x="560" y="1355" font-size="12" fill="#555">Escala: 1 m = 100 px (esquemático)</text>
+</svg>
