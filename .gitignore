@@ -1,0 +1,29 @@
+# Dependências e build
+node_modules/
+dist/
+.vite/
+
+# Arquivos de sistema e editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+
+# Artefatos temporários e downloads
+.playwright-mcp/
+core-one-cenario-*.json
+*.log
+
+# Documentos internos e privados (permanecem apenas locais)
+Dados/
+OLD/
+reports/
+research_notes/
+.agents/
+Contexto.md
+Exigências.md
+Metragem.md
+Auditoria.md
+CLAUDE.md
+Modelo de Negócios.md
+Modelo de Negócios.html
