@@ -109,6 +109,10 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
             {resultado.paybackSociosAssinatura !== null
               ? `${resultado.paybackSociosAssinatura} meses desde a assinatura (${p.mesesObra}m de obra)`
               : `Horizonte analisado: ${p.horizonteMeses} meses`}
+            {' · '}Capital: <strong>{brl(resultado.exposicaoMaximaCaixa)}</strong> · Caixa M{p.horizonteMeses}:{' '}
+            <strong className={resultado.caixaFinalLiquidoSocios >= 0 ? 'pos' : 'neg'}>
+              {brl(resultado.caixaFinalLiquidoSocios)}
+            </strong>
           </span>
         </div>
 
