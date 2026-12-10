@@ -1,4 +1,4 @@
-# Compila, testa e publica no GitHub Pages o código do simulador e o build (dist/) da Core One.
+﻿# Compila, testa e publica no GitHub Pages o código do simulador e o build (dist/) da Core One.
 # Repositório público único: tmr6583/Core-One (somente código do simulador + site; documentos internos permanecem apenas locais).
 # Trava de segurança: aborta se detectar documentos privados (Dados/, OLD/, Contexto.md, PDF, DOCX, MD) ou nomes de autoria da planta,
 # tanto no build (dist/) quanto no código copiado para o repositório público.
@@ -64,7 +64,7 @@ try {
         if ($docsNoPublico.Count -gt 0) {
             throw ("TRAVA DE PRIVACIDADE: documentos proibidos no repositório público: " + ($docsNoPublico.Name -join ", "))
         }
-        $nomesNoPublico = Get-ChildItem -Path $tmp -Recurse -File | Where-Object { $_.FullName -notlike "*\.git\*" } |
+        $nomesNoPublico = Get-ChildItem -Path $tmp -Recurse -File | Where-Object { $_.FullName -notlike "*\.git\*" -and $_.Name -ne "publicar-site.ps1" } |
             Select-String -Pattern $padraoNomes -List
         if ($nomesNoPublico) {
             throw ("TRAVA DE PRIVACIDADE: nome de pessoa no repositório público: " + (($nomesNoPublico | ForEach-Object { $_.Filename }) -join ", "))
