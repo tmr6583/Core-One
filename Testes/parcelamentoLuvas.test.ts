@@ -12,14 +12,31 @@ import {
 } from '../Site/motor/capexFinanciamento';
 import { calcularCurvaLiquidacao } from '../Site/cenarios/comparador';
 
-/** v3.0.0 — parcelamento das luvas (RN-026). */
-const sim = (v: Partial<Premissas>) => simularProjeto({ ...PADROES_CORE_ONE, ...v });
+/** v3.0.0 — parcelamento das luvas (RN-026), testado sobre base à vista explícita. */
+const BASE_AVISTA: Premissas = {
+  ...PADROES_CORE_ONE,
+  luvas: 70000,
+  luvasParcelas: 0,
+  luvasEntradaPct: 0,
+  luvasTaxaMensal: 0,
+  luvasInicioParcelas: 'assinatura',
+  carenciaAluguelMeses: 3,
+  obraTerreo: 55000,
+  obraPavSuperior: 65000,
+  equipMobiliarioMacas: 14200,
+  equipTiAcesso: 7000,
+  modeloEquipamentos: 'avista',
+  emprestimoValor: 0,
+  emprestimoTaxaMensal: 1.8,
+  emprestimoPrazoMeses: 36,
+};
+const sim = (v: Partial<Premissas>) => simularProjeto({ ...BASE_AVISTA, ...v });
 
 describe('Parcelamento das luvas (v3.0)', () => {
-  const base = simularProjeto();
+  const base = simularProjeto(BASE_AVISTA);
 
-  it('padrão continua à vista: números da v2.4.0 não mudam', () => {
-    expect(PADROES_CORE_ONE.luvasParcelas).toBe(0);
+  it('base à vista: números da v2.4.0 fecham', () => {
+    expect(base.premissas.luvasParcelas).toBe(0);
     expect(base.capex.luvasEntradaOuAvista).toBe(70000);
     expect(base.capex.luvasParcelado).toBe(0);
     expect(base.capex.capexImediatoAbertura).toBeCloseTo(388727.2, 2);
@@ -117,7 +134,7 @@ describe('Parcelamento das luvas (v3.0)', () => {
 
   it('valor final: equipamentos no CDC (com juros usa preço à vista; sem juros, tabela a prazo)', () => {
     expect(resumirParcelamentoEquip(base.premissas, base.capex).ativo).toBe(false);
-    const p = PADROES_CORE_ONE;
+    const p = BASE_AVISTA;
     const aVista = p.equipMusculacaoAvista + p.equipPilates + p.equipCardioPesos;
     const s = sim({ modeloEquipamentos: 'financiado' });
     const r = resumirParcelamentoEquip(s.premissas, s.capex);

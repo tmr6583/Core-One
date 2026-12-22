@@ -19,17 +19,15 @@ describe('Consistência das contas (revisão final)', () => {
 
   it('CAPEX de abertura recalculado item a item', () => {
     const obra = (p.obraTerreo + p.obraPavSuperior) * (1 + p.contingenciaObraPct / 100);
-    const equip =
-      p.equipMusculacaoAvista +
-      p.equipPilates +
-      p.equipCardioPesos +
-      p.equipSplits +
-      p.equipMobiliarioMacas +
-      p.equipTiAcesso;
     const total =
-      obra + equip + p.freteLicencas + p.custosPreOperacionais + p.luvas + p.caucaoMeses * p.aluguelMensal;
+      obra +
+      res.capex.equipamentosEntradaOuAvista +
+      p.freteLicencas +
+      p.custosPreOperacionais +
+      res.capex.luvasEntradaOuAvista +
+      p.caucaoMeses * p.aluguelMensal;
     expect(res.capex.capexImediatoAbertura).toBeCloseTo(total, 6);
-    expect(res.capex.capexImediatoAbertura).toBeCloseTo(388727.2, 2);
+    expect(res.capex.capexImediatoAbertura).toBeCloseTo(244131.8, 2);
   });
 
   it('capacidade: grade, vagas, física e prática', () => {
@@ -96,9 +94,9 @@ describe('Consistência das contas (revisão final)', () => {
       expect(l.caixaAcumuladoSocios).toBeCloseTo(cumSoc, 4);
     }
     expect(res.exposicaoMaximaCaixa).toBeCloseTo(Math.max(0, -min), 4);
-    // Carência: aluguel zero nos 3 primeiros meses; reajuste de 4,5% a cada 12 meses de contrato
-    expect(res.fluxoMensal[2]!.aluguelPago).toBe(0);
-    expect(res.fluxoMensal[3]!.aluguelPago).toBeCloseTo(p.aluguelMensal, 6);
+    // Carência: aluguel zero nos 2 primeiros meses; reajuste de 4,5% a cada 12 meses de contrato
+    expect(res.fluxoMensal[1]!.aluguelPago).toBe(0);
+    expect(res.fluxoMensal[2]!.aluguelPago).toBeCloseTo(p.aluguelMensal, 6);
     expect(res.fluxoMensal[12]!.aluguelPago).toBeCloseTo(p.aluguelMensal * 1.045, 6);
   });
 
@@ -144,6 +142,8 @@ describe('Consistência das contas (revisão final)', () => {
       reajusteCustosAnual: 0,
       reposicaoEquipAnual: 0,
       churnMensalPct: 0,
+      luvasParcelas: 0,
+      emprestimoValor: 0,
       horizonteMeses: 24,
     });
     // mês 13: janela de 12 meses cheia e estável

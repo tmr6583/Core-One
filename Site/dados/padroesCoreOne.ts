@@ -2,7 +2,7 @@ import type { ChavePremissa, Premissas } from './tipos';
 
 export const SCHEMA_VERSION = 2;
 export const VERSAO_APP = '3.2.0';
-export const DATA_PADROES = '07-12-2026';
+export const DATA_PADROES = '22-12-2026';
 
 /**
  * Valores padrão oficiais da Core One (v2.3.0 — Lista Calibrada Pesquisada RJ 2026),
@@ -18,35 +18,35 @@ export const PADROES_CORE_ONE: Premissas = {
   aluguelMensal: 16850,
   condominioIptu: 0,
   taxasPrediais: 0,
-  luvas: 70000,
-  luvasParcelas: 0,
-  luvasEntradaPct: 0,
+  luvas: 50000,
+  luvasParcelas: 5,
+  luvasEntradaPct: 50,
   luvasTaxaMensal: 0,
   luvasInicioParcelas: 'assinatura',
   caucaoMeses: 0,
-  carenciaAluguelMeses: 3,
+  carenciaAluguelMeses: 2,
   prazoContratoMeses: 60,
   mesesObra: 2,
   reajusteAluguelAnual: 4.5,
 
   // 2. Obra, Equipamentos e Pré-Operacional (Planta R0 + 15% contingência + MoveX 996 + RN-018)
-  obraTerreo: 55000,
-  obraPavSuperior: 65000,
+  obraTerreo: 70000,
+  obraPavSuperior: 50000,
   contingenciaObraPct: 15,
-  modeloEquipamentos: 'avista',
+  modeloEquipamentos: 'financiado',
   equipMusculacaoAvista: 74527.2,
   equipMusculacaoPrazo: 84690,
   equipPilates: 24000,
   equipCardioPesos: 46000,
   equipSplits: 0,
-  equipMobiliarioMacas: 14200,
-  equipTiAcesso: 7000,
+  equipMobiliarioMacas: 20000,
+  equipTiAcesso: 10000,
   freteLicencas: 10000,
   custosPreOperacionais: 5000,
   reposicaoEquipAnual: 3000,
   financEntradaPct: 25,
-  financTaxaMensal: 1.95,
-  financPrazoMeses: 36,
+  financTaxaMensal: 1.5,
+  financPrazoMeses: 48,
   leasingMensal: 5200,
   leasingPrazoMeses: 36,
   leasingVrgPct: 12,
@@ -157,9 +157,9 @@ export const PADROES_CORE_ONE: Premissas = {
   // 10. Capital, Empréstimo e Metas (CDI 13,75% + TMA de Risco Empreendedor 20%)
   capitalDisponivelSocios: 0,
   reservaSegurancaMeses: 3,
-  emprestimoValor: 0,
-  emprestimoTaxaMensal: 1.8,
-  emprestimoPrazoMeses: 36,
+  emprestimoValor: 138000,
+  emprestimoTaxaMensal: 1.5,
+  emprestimoPrazoMeses: 48,
   emprestimoCarenciaMeses: 3,
   horizonteMeses: 60,
   taxaRendaFixaAnual: 13.75,
