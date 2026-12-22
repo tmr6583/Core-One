@@ -14,8 +14,17 @@ import { simularProjeto } from '../Site/motor';
 
 describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contábil', () => {
   it('confere manualmente todos os números do cenário oficial v2.3.0 (Lista Calibrada RJ 2026)', () => {
-    // Conferência manual feita com maturidade em 75% (RN-019); o padrão passou a 60% pela RN-028.
-    const res = simularProjeto({ ...PADROES_CORE_ONE, pctOcupacaoMadura: 75 });
+    // Conferência manual feita com maturidade em 75% (RN-019) e base à vista pré-22/12/2026.
+    const res = simularProjeto({
+      ...PADROES_CORE_ONE,
+      pctOcupacaoMadura: 75,
+      luvas: 70000,
+      luvasParcelas: 0,
+      equipMobiliarioMacas: 14200,
+      equipTiAcesso: 7000,
+      modeloEquipamentos: 'avista',
+      emprestimoValor: 0,
+    });
 
     // 1. Horas abertas estúdio (293h) = mesma grade das salas (293h) desde v2.3.3:
     expect(res.capacidade.horasAbertasMes).toBe(293);
@@ -94,7 +103,7 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
     const mods = compararModalidadesEquipamentos(PADROES_CORE_ONE);
     expect(mods).toHaveLength(3);
     expect(
-      mods.find((m) => m.modelo === 'avista')!.resultado.regime.retiradaTotalSociosMensal
+      mods.find((m) => m.modelo === 'financiado')!.resultado.regime.retiradaTotalSociosMensal
     ).toBeCloseTo(res.regime.retiradaTotalSociosMensal, 6);
 
     const cen = compararTresCenarios(PADROES_CORE_ONE);
@@ -125,7 +134,14 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
   });
 
   it('conciliação contábil pós-v2.3.0: luvas + pré-op (CPC 04), inadimplência, agregadores, VPL líquido e payback com empréstimo', () => {
-    const res = simularProjeto(PADROES_CORE_ONE);
+    const baseAvista = {
+      ...PADROES_CORE_ONE,
+      luvas: 70000,
+      luvasParcelas: 0,
+      modeloEquipamentos: 'avista' as const,
+      emprestimoValor: 0,
+    };
+    const res = simularProjeto(baseAvista);
 
     expect(res.capex.amortizacaoMensalLuvas).toBeCloseTo(70000 / 60, 4);
     expect(res.capex.amortizacaoMensalPreOp).toBeCloseTo(5000 / 60, 4);

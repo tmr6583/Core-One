@@ -50,8 +50,8 @@ describe('Simples Nacional, Fator R v2.3.0, COSIT 359/2014 e Encargos PF 2026', 
   it('no padrão v2.3.0 (CLT 90% elegível + pró-labore dinâmico 30%), crava Anexo III em R$ 13.400 de pró-labore', () => {
     // Folha CLT bruta = 9.600 + 0 (sem horista) + 3.300 = 12.900 (limpeza terceirizada, fora do Fator R) -> 90% = 11.610
     expect(calcularFolhaCltElegivelBase(PADROES_CORE_ONE)).toBeCloseTo(11610, 2);
-    // Conferência feita com maturidade em 75% (RN-019); o padrão passou a 60% pela RN-028.
-    const res = simularProjeto({ pctOcupacaoMadura: 75 });
+    // Conferência feita com maturidade em 75% (RN-019) e equipamentos à vista; o padrão passou a 65% + CDC.
+    const res = simularProjeto({ pctOcupacaoMadura: 75, modeloEquipamentos: 'avista' });
     expect(res.regime.proLaboreAplicado).toBe(13400);
     expect(res.regime.anexoSimples).toBe('III');
     expect(res.regime.fatorR).toBeGreaterThanOrEqual(0.3);
@@ -59,7 +59,7 @@ describe('Simples Nacional, Fator R v2.3.0, COSIT 359/2014 e Encargos PF 2026', 
     expect(res.regime.retiradaTotalSociosMensal).toBeCloseTo(24758.25, -1);
 
     // Ativando outra renda alta na PF (DIRPF 27,5%)
-    const comDirpf = simularProjeto({ pctOcupacaoMadura: 75, sociosComOutraRendaPF: true });
+    const comDirpf = simularProjeto({ pctOcupacaoMadura: 75, modeloEquipamentos: 'avista', sociosComOutraRendaPF: true });
     expect(comDirpf.regime.retiradaTotalSociosMensal).toBeCloseTo(22767.69, -1);
   });
 

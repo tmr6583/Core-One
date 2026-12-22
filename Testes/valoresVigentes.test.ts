@@ -6,7 +6,7 @@ import { simularProjeto } from '../Site/motor';
  * Valores vigentes com os padrões atuais (RN-028: maturidade 65% = 144 alunos; RN-029: meta de demanda 178).
  * Se um padrão mudar, este teste falha de propósito: atualize-o junto com Contexto.md §6.4.
  */
-describe('Valores vigentes (padrões de 07-12-2026)', () => {
+describe('Valores vigentes (padrões de 22-12-2026)', () => {
   const res = simularProjeto(PADROES_CORE_ONE);
 
   it('premissas de maturidade', () => {
@@ -21,20 +21,20 @@ describe('Valores vigentes (padrões de 07-12-2026)', () => {
     expect(res.regime.receitaBrutaTotal).toBeCloseTo(73616.64, 0);
     expect(res.regime.proLaboreAplicado).toBe(10500);
     expect(res.regime.anexoSimples).toBe('III');
-    expect(res.regime.retiradaTotalSociosMensal).toBeCloseTo(18435.1, 0);
-    expect(res.pontoEquilibrioAlunos).toBe(88);
-    expect(res.alunosParaLucroDesejado).toBe(143);
+    expect(res.regime.retiradaTotalSociosMensal).toBeCloseTo(15250.98, 1);
+    expect(res.pontoEquilibrioAlunos).toBe(97);
+    expect(res.alunosParaLucroDesejado).toBe(155);
   });
 
   it('caixa e retorno', () => {
-    expect(res.mesPiorCaixa).toBe(8);
-    expect(res.exposicaoMaximaCaixa).toBeCloseTo(461648.46, 0);
-    expect(res.capitalTotalRecomendado).toBeCloseTo(592298.46, 0);
-    expect(res.paybackSociosOperacao).toBe(33);
-    expect(res.paybackSociosAssinatura).toBe(35);
-    expect(res.tirAnualSocios!).toBeCloseTo(0.3198, 3);
-    expect(res.vplProjeto).toBeCloseTo(251136.15, 0);
-    expect(res.caixaFinalLiquidoSocios).toBeCloseTo(529353.81, 0);
+    expect(res.mesPiorCaixa).toBe(10);
+    expect(res.exposicaoMaximaCaixa).toBeCloseTo(271761.35, 0);
+    expect(res.capitalTotalRecomendado).toBeCloseTo(411963.7, 0);
+    expect(res.paybackSociosOperacao).toBe(32);
+    expect(res.paybackSociosAssinatura).toBe(34);
+    expect(res.tirAnualSocios!).toBeCloseTo(0.4009, 3);
+    expect(res.vplProjeto).toBeCloseTo(235215.3, 0);
+    expect(res.caixaFinalLiquidoSocios).toBeCloseTo(416471.7, 0);
   });
 
   it('modo demanda-alvo usa a meta de 178 alunos', () => {

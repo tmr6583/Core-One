@@ -13,23 +13,28 @@ describe('Balizadores oficiais v2.3.0 (Dados/ + Pesquisa RJ 2026)', () => {
     expect(PADROES_CORE_ONE.areaTerreo).toBe(114);
     expect(PADROES_CORE_ONE.areaPavSuperior).toBe(90);
     expect(PADROES_CORE_ONE.areaTerreo + PADROES_CORE_ONE.areaPavSuperior).toBe(204);
-    expect(PADROES_CORE_ONE.obraTerreo).toBe(55000);
-    expect(PADROES_CORE_ONE.obraPavSuperior).toBe(65000);
+    expect(PADROES_CORE_ONE.obraTerreo).toBe(70000);
+    expect(PADROES_CORE_ONE.obraPavSuperior).toBe(50000);
     expect(PADROES_CORE_ONE.contingenciaObraPct).toBe(15);
   });
 
-  it('bate exatamente com o Orçamento MoveX Nº 996 (18/11/2026)', () => {
+  it('bate exatamente com o Orçamento MoveX Nº 996 (18/11/2026) e financiamento 48x a 1,50% a.m.', () => {
     expect(PADROES_CORE_ONE.equipMusculacaoAvista).toBeCloseTo(74527.2, 2);
     expect(PADROES_CORE_ONE.equipMusculacaoPrazo).toBe(84690);
-    expect(PADROES_CORE_ONE.modeloEquipamentos).toBe('avista');
+    expect(PADROES_CORE_ONE.modeloEquipamentos).toBe('financiado');
+    expect(PADROES_CORE_ONE.financTaxaMensal).toBe(1.5);
+    expect(PADROES_CORE_ONE.financPrazoMeses).toBe(48);
   });
 
-  it('reflete as regras confirmadas pelos sócios (sem caução e planos R$ 380–500)', () => {
+  it('reflete as regras confirmadas pelos sócios (luvas 50k = 50% + 5x 5k, carência 2m, sem caução e planos R$ 380–500)', () => {
     expect(PADROES_CORE_ONE.aluguelMensal).toBe(16850);
     expect(PADROES_CORE_ONE.condominioIptu).toBe(0);
     expect(PADROES_CORE_ONE.caucaoMeses).toBe(0);
-    expect(PADROES_CORE_ONE.luvas).toBe(70000);
-    expect(PADROES_CORE_ONE.carenciaAluguelMeses).toBe(3);
+    expect(PADROES_CORE_ONE.luvas).toBe(50000);
+    expect(PADROES_CORE_ONE.luvasEntradaPct).toBe(50);
+    expect(PADROES_CORE_ONE.luvasParcelas).toBe(5);
+    expect(PADROES_CORE_ONE.luvasTaxaMensal).toBe(0);
+    expect(PADROES_CORE_ONE.carenciaAluguelMeses).toBe(2);
     expect(PADROES_CORE_ONE.prazoContratoMeses).toBe(60);
     expect(PADROES_CORE_ONE.mesesObra).toBe(2);
 
@@ -45,7 +50,7 @@ describe('Balizadores oficiais v2.3.0 (Dados/ + Pesquisa RJ 2026)', () => {
     expect(PADROES_CORE_ONE.taxaDescontoRiscoAnual).toBe(20);
   });
 
-  it('CAPEX complementar soma R$ 101.200 e abertura total soma R$ 388.727,20 (c/ obra +15% e pré-op R$ 5k, sem splits)', () => {
+  it('CAPEX complementar soma R$ 110.000 e abertura total soma R$ 244.131,80 (c/ obra +15%, CDC 25% e luvas 50% entrada)', () => {
     const somaComplementar =
       PADROES_CORE_ONE.equipPilates +
       PADROES_CORE_ONE.equipCardioPesos +
@@ -53,7 +58,7 @@ describe('Balizadores oficiais v2.3.0 (Dados/ + Pesquisa RJ 2026)', () => {
       PADROES_CORE_ONE.equipMobiliarioMacas +
       PADROES_CORE_ONE.equipTiAcesso +
       PADROES_CORE_ONE.freteLicencas;
-    expect(somaComplementar).toBe(101200);
+    expect(somaComplementar).toBe(110000);
 
     const somaOtimista = Object.values(PRESETS_CAPEX_COMPLEMENTAR.otimista.valores).reduce(
       (a, b) => a + (b as number),
@@ -67,15 +72,15 @@ describe('Balizadores oficiais v2.3.0 (Dados/ + Pesquisa RJ 2026)', () => {
     expect(somaPessimista).toBe(152800);
 
     const res = simularProjeto();
-    // Obra 138.000 + MoveX 74.527,20 + Complementar 101.200 + Pré-op 5.000 + Luvas 70.000 = 388.727,20
-    expect(res.capex.capexImediatoAbertura).toBeCloseTo(388727.2, 2);
+    // Obra 138.000 + entrada CDC/infra 66.131,80 + frete/lic 10.000 + pré-op 5.000 + entrada luvas 25.000 = 244.131,80
+    expect(res.capex.capexImediatoAbertura).toBeCloseTo(244131.8, 2);
   });
 
-  it('equipe CLT calibrada soma R$ 17.400 e outras despesas + ECAD + reposição somam R$ 9.300 (OPEX R$ 43.550)', () => {
+  it('equipe CLT calibrada soma R$ 17.400, outras despesas somam R$ 9.300 e OPEX (c/ parcela CDC) soma R$ 46.734,11', () => {
     const res = simularProjeto();
     expect(res.regime.custoEquipeSemProLabore).toBe(17400);
     expect(res.regime.custoOutrasDespesas).toBe(9300);
-    expect(res.regime.opexFixoMensal).toBe(43550);
+    expect(res.regime.opexFixoMensal).toBeCloseTo(43550 + res.capex.parcelaEquipMensal, 2);
   });
 
   it('todos os campos possuem schema válido e os padrões estão dentro dos limites', () => {

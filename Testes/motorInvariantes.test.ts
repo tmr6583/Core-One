@@ -77,13 +77,12 @@ describe('Invariantes matemáticas e contábeis do motor', () => {
     expect(somaAnualSoc).toBeCloseTo(somaMensalSoc, 4);
   });
 
-  it('carência de 3 meses com 2 meses de obra zera o aluguel nos meses 1, 2 e 3', () => {
+  it('carência de 2 meses com 2 meses de obra zera o aluguel nos meses 1 e 2 e cobra a partir do mês 3', () => {
     const res = simularProjeto();
     expect(res.fluxoMensal[0]!.aluguelPago).toBe(0);
     expect(res.fluxoMensal[1]!.aluguelPago).toBe(0);
-    expect(res.fluxoMensal[2]!.aluguelPago).toBe(0);
     expect(res.fluxoMensal[2]!.fase).toBe('Operação');
-    expect(res.fluxoMensal[3]!.aluguelPago).toBe(PADROES_CORE_ONE.aluguelMensal);
+    expect(res.fluxoMensal[2]!.aluguelPago).toBe(PADROES_CORE_ONE.aluguelMensal);
   });
 
   it('com 0 salas toda a receita de sublocação zera sem erro', () => {
