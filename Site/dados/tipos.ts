@@ -132,6 +132,8 @@ export interface Premissas {
   modoProLabore: ModoProLabore;
   metaFatorRPct: number;
   proLaboreSocios: number;
+  /** Sócios que dividem o pró-labore (INSS/IRRF calculados por sócio). */
+  numSocios: number;
   sociosComOutraRendaPF: boolean;
 
   // 8. Outras Despesas Mensais (OPEX)
@@ -280,6 +282,8 @@ export interface ResultadoRegime {
   anexoSalas: 'III' | 'V' | 'manual';
   fatorR: number;
   folhaElegivelFatorR: number;
+  /** Folha CLT elegível ao Fator R, sem o pró-labore (nunca negativa). */
+  folhaCltElegivel: number;
   proLaboreAplicado: number;
   aliquotaSimplesEfetiva: number;
   aliquotaSimplesSalas: number;
@@ -429,6 +433,10 @@ export interface ResultadoCompleto {
   vplRiscoEmpreendedor: number;
   tirAnualProjeto: number | null;
   tirAnualSocios: number | null;
+  /** Motivo de a TIR do projeto não estar definida (null quando há TIR). */
+  observacaoTirProjeto: string | null;
+  /** Motivo de a TIR dos sócios não estar definida (null quando há TIR). */
+  observacaoTirSocios: string | null;
   moicSocios: number | null;
   valorVendaFinal: number;
   dividasFinaisEmAberto: number;

@@ -62,6 +62,21 @@ export function numBr(v: number): string {
   return n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 }
 
+/** Definição única do ponto de equilíbrio (igual ao motor: retiradaTotalSociosMensal = sobra de caixa + pró-labore líquido). */
+export const DEFINICAO_PONTO_EQUILIBRIO =
+  'menor número de alunos, em regime maduro, com que a retirada total dos sócios (sobra de caixa + pró-labore líquido) não fica negativa';
+
+/** Nota exibida onde aparecem payback descontado e MOIC. */
+export const NOTA_RETORNO_SOCIOS =
+  'inclui a venda do negócio (se informada) e a devolução da caução no último mês.';
+
+/** Rótulos de origem dos valores (documento/premissa/estimativa), usados em tabelas e PDF. */
+export const ROTULO_ORIGEM = {
+  documento: 'Documento',
+  socios: 'Sócios',
+  pesquisa: 'Pesquisa RJ',
+} as const;
+
 /** Valor de premissa para exibição (vírgula decimal, rótulo das opções e Sim/Não). */
 export function formatarValorCampo(campo: CampoSchema, valor: number | string | boolean): string {
   if (campo.tipo === 'booleano') return valor ? 'Sim' : 'Não';

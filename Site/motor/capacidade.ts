@@ -99,7 +99,8 @@ export function calcularAlunosEmRegime(
   if (p.modoCrescimento === 'captacao') {
     const churn = p.churnMensalPct / 100;
     const mesesAbertos = Math.max(1, p.horizonteMeses - p.mesesObra);
-    base = churn > 0 ? p.novosAlunosMes / churn : p.alunosInauguracao + p.novosAlunosMes * mesesAbertos;
+    base =
+      churn > 0 ? p.novosAlunosMes / churn : p.alunosInauguracao + p.novosAlunosMes * mesesAbertos;
   } else {
     base =
       p.modoMaturidade === 'demanda_alvo'
@@ -128,7 +129,8 @@ export function calcularAlunosNoMes(
   if (p.mesesRampa <= 0) return meta;
 
   // Mês 1 de operação = alunos da inauguração (pré-venda); a meta é atingida no mês `mesesRampa`.
-  const x = p.mesesRampa <= 1 ? 1 : Math.min(1, Math.max(0, (mesOperacao - 1) / (p.mesesRampa - 1)));
+  const x =
+    p.mesesRampa <= 1 ? 1 : Math.min(1, Math.max(0, (mesOperacao - 1) / (p.mesesRampa - 1)));
   const progresso = p.modoCrescimento === 'curvaS' ? x * x * (3 - 2 * x) : x;
   const atual = inicio + (meta - inicio) * progresso;
   return Math.max(0, Math.min(teto, atual));

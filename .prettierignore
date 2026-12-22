@@ -1,0 +1,12 @@
+dist/
+node_modules/
+package-lock.json
+public/
+OLD/
+Dados/
+reports/
+research_notes/
+.agents/
+*.md
+*.html
+!Site/index.html

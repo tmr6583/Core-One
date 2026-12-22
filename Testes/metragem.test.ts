@@ -14,12 +14,16 @@ describe('Metragem do imóvel (página Planta)', () => {
       expect(soma).toBeCloseTo(andar.areaTotal, 6);
     }
     expect(ANDARES.find((a) => a.id === 'terreo')!.areaTotal).toBe(PADROES_CORE_ONE.areaTerreo);
-    expect(ANDARES.find((a) => a.id === 'superior')!.areaTotal).toBe(PADROES_CORE_ONE.areaPavSuperior);
+    expect(ANDARES.find((a) => a.id === 'superior')!.areaTotal).toBe(
+      PADROES_CORE_ONE.areaPavSuperior
+    );
   });
 
   it('salas 1 a 4 somam 21,25 m² e a área útil de treino bate com a premissa (93 m²)', () => {
     const sup = ANDARES.find((a) => a.id === 'superior')!;
-    const s14 = sup.ambientes.filter((a) => /^Sala [1-4]$/.test(a.nome)).reduce((a, b) => a + b.area, 0);
+    const s14 = sup.ambientes
+      .filter((a) => /^Sala [1-4]$/.test(a.nome))
+      .reduce((a, b) => a + b.area, 0);
     expect(s14).toBeCloseTo(AREA_SALAS_1_A_4_PLANTA_R0, 6);
     const ter = ANDARES.find((a) => a.id === 'terreo')!;
     const treino = ter.ambientes
@@ -37,7 +41,10 @@ describe('Metragem do imóvel (página Planta)', () => {
 
   it('cotas divergentes: área pelas cotas = largura × comprimento escritos', () => {
     for (const c of COTAS_DIVERGENTES) {
-      const [l, comp] = c.cotas.replace(' m', '').split(' × ').map((v) => Number(v.replace(',', '.')));
+      const [l, comp] = c.cotas
+        .replace(' m', '')
+        .split(' × ')
+        .map((v) => Number(v.replace(',', '.')));
       expect(l! * comp!).toBeCloseTo(c.areaPelasCotas, 1);
     }
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PREMISSAS_REFERENCIA } from './fixtures/premissasReferencia';
 import {
   calcularCurvaLiquidacao,
   calcularSensibilidadeImovel,
@@ -12,14 +13,21 @@ import { simularProjeto } from '../Site/motor';
  * Garante que as tabelas não saem vazias, com NaN ou incoerentes com o motor.
  */
 describe('Relatório PDF — seção D (cenários e sensibilidades em números)', () => {
-  const base = simularProjeto({});
+  const base = simularProjeto(PREMISSAS_REFERENCIA);
   const p = base.premissas;
 
   it('três cenários: base igual ao motor e ordem pessimista < base < otimista', () => {
     const t = compararTresCenarios(p);
-    expect(t.base.regime.retiradaTotalSociosMensal).toBeCloseTo(base.regime.retiradaTotalSociosMensal, 6);
-    expect(t.pessimista.regime.retiradaTotalSociosMensal).toBeLessThan(t.base.regime.retiradaTotalSociosMensal);
-    expect(t.otimista.regime.retiradaTotalSociosMensal).toBeGreaterThan(t.base.regime.retiradaTotalSociosMensal);
+    expect(t.base.regime.retiradaTotalSociosMensal).toBeCloseTo(
+      base.regime.retiradaTotalSociosMensal,
+      6
+    );
+    expect(t.pessimista.regime.retiradaTotalSociosMensal).toBeLessThan(
+      t.base.regime.retiradaTotalSociosMensal
+    );
+    expect(t.otimista.regime.retiradaTotalSociosMensal).toBeGreaterThan(
+      t.base.regime.retiradaTotalSociosMensal
+    );
   });
 
   it('tornado: todas as linhas finitas, amplitude = |Δ+10%| + |Δ−10%| aproximada e ordenadas', () => {
@@ -40,7 +48,11 @@ describe('Relatório PDF — seção D (cenários e sensibilidades em números)'
     expect(liq[liq.length - 1]!.mes).toBe(base.fluxoMensal.length);
     for (const l of liq) {
       const esperado =
-        l.caixaAcumulado + l.revendaEquipamentos + l.caucaoDevolvida - l.multaContrato - l.dividasEmAberto;
+        l.caixaAcumulado +
+        l.revendaEquipamentos +
+        l.caucaoDevolvida -
+        l.multaContrato -
+        l.dividasEmAberto;
       expect(l.resultadoSeFechar).toBeCloseTo(esperado, 6);
     }
   });

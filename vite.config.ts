@@ -1,22 +1,23 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import path from 'node:path';
 
 export default defineConfig({
-  root: path.resolve(__dirname, 'Site'),
-  publicDir: path.resolve(__dirname, 'Assets'),
+  root: path.resolve(import.meta.dirname, 'Site'),
+  // Arquivos estáticos copiados como estão para a raiz do build (favicon, logo e imagem de compartilhamento).
+  publicDir: path.resolve(import.meta.dirname, 'public'),
   base: './',
   plugins: [react()],
   resolve: {
     alias: {
-      '@dados': path.resolve(__dirname, 'Site/dados'),
-      '@motor': path.resolve(__dirname, 'Site/motor'),
-      '@cenarios': path.resolve(__dirname, 'Site/cenarios'),
-      '@ui': path.resolve(__dirname, 'Site/ui'),
+      '@dados': path.resolve(import.meta.dirname, 'Site/dados'),
+      '@motor': path.resolve(import.meta.dirname, 'Site/motor'),
+      '@cenarios': path.resolve(import.meta.dirname, 'Site/cenarios'),
+      '@ui': path.resolve(import.meta.dirname, 'Site/ui'),
     },
   },
   build: {
-    outDir: path.resolve(__dirname, 'dist'),
+    outDir: path.resolve(import.meta.dirname, 'dist'),
     emptyOutDir: true,
     sourcemap: false,
   },

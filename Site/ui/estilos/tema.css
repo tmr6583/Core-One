@@ -11,6 +11,8 @@
   --accent: #138a86;
   --accent-bright: #3cd3b8;
   --accent-weak: #e3f4f2;
+  /* Acento para texto pequeno: contraste >= 4,5:1 sobre surface e accent-weak */
+  --accent-text: #0f6e6b;
   --ok: #1b7f56;
   --ok-weak: #e6f5ee;
   --warn: #a16207;
@@ -37,6 +39,7 @@
   --accent: #3cd3b8;
   --accent-bright: #5ce1ca;
   --accent-weak: #13363a;
+  --accent-text: #3cd3b8;
   --ok: #46c98e;
   --ok-weak: #103227;
   --warn: #f0b429;
@@ -59,7 +62,13 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    'Inter',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   font-size: 14.5px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -486,7 +495,12 @@ select {
   cursor: pointer;
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(20, 38, 48, 0.08);
-  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 
 .tab-btn svg {
@@ -509,7 +523,9 @@ select {
   background: var(--brand);
   border-color: var(--brand);
   color: #ffffff;
-  box-shadow: inset 0 -3px 0 var(--accent-bright), 0 2px 6px rgba(20, 38, 48, 0.18);
+  box-shadow:
+    inset 0 -3px 0 var(--accent-bright),
+    0 2px 6px rgba(20, 38, 48, 0.18);
   transform: none;
   cursor: default;
 }
@@ -530,7 +546,9 @@ select {
   background: var(--accent);
   border-color: var(--accent);
   color: #0b1920;
-  box-shadow: inset 0 -3px 0 #0b1920, 0 2px 8px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    inset 0 -3px 0 #0b1920,
+    0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 [data-theme='escuro'] .tab-btn.ativa svg {
@@ -610,7 +628,7 @@ select {
 
 .badge-soc {
   background: var(--accent-weak);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .badge-pesq {
@@ -666,7 +684,9 @@ select {
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .seg-control button:hover:not(.on) {
@@ -697,7 +717,9 @@ select {
   border-radius: 12px;
   margin-bottom: 8px;
   overflow: hidden;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
 .grp-details > summary {
@@ -826,7 +848,7 @@ select {
 .link-reset {
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
@@ -945,7 +967,7 @@ table.fin tr.destaque td {
 .info-wrap.aberto .info-btn {
   border-color: var(--accent);
   background: var(--accent-weak);
-  color: var(--accent);
+  color: var(--accent-text);
   outline: none;
 }
 
@@ -982,7 +1004,7 @@ table.fin tr.destaque td {
 }
 
 .info-popover strong {
-  color: var(--accent);
+  color: var(--accent-text);
   display: block;
   font-size: 11.5px;
   text-transform: uppercase;
@@ -1075,7 +1097,7 @@ table.fin tr.destaque td {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--accent-weak);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 13px;
 }
 
@@ -1148,10 +1170,22 @@ table.fin tr.destaque td {
   font-weight: 700;
 }
 
-.sit-fora { background: var(--ok-weak); color: var(--ok); }
-.sit-parcial { background: var(--warn-weak); color: var(--warn); }
-.sit-dentro { background: #fae8ff; color: #a21caf; }
-[data-theme='escuro'] .sit-dentro { background: #3b1442; color: #f0abfc; }
+.sit-fora {
+  background: var(--ok-weak);
+  color: var(--ok);
+}
+.sit-parcial {
+  background: var(--warn-weak);
+  color: var(--warn);
+}
+.sit-dentro {
+  background: #fae8ff;
+  color: #a21caf;
+}
+[data-theme='escuro'] .sit-dentro {
+  background: #3b1442;
+  color: #f0abfc;
+}
 
 .planta-aviso {
   margin: 10px 0 0;
@@ -1194,7 +1228,7 @@ table.fin tr.destaque td {
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .planta-cotas .table-scroll {
@@ -1583,8 +1617,11 @@ html.modo-impressao .chart-wrap-tall {
     font-size: 9.5px;
     line-height: 1.4;
     border-radius: 5px;
-    background: #eef2f1;
     color: #34495a;
+  }
+
+  .rel-indice {
+    background: #eef2f1;
   }
 
   .rel-alteradas {
@@ -1835,7 +1872,7 @@ html.modo-impressao .chart-wrap-tall {
   margin-top: 3px;
   padding-top: 4px;
   font-size: 13px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .resumo-parc-nota {
   color: var(--muted);

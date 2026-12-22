@@ -57,7 +57,10 @@ export function calcularSublocacao(
 
   const receitaPorHora = horasVendidasTotal * precoMedioHora;
   const receitaContratoMensal =
-    salasMensais * p.valorContratoMensalSala * fatorPreco * Math.min(1, Math.max(0, fatorRampaContratos));
+    salasMensais *
+    p.valorContratoMensalSala *
+    fatorPreco *
+    Math.min(1, Math.max(0, fatorRampaContratos));
   const receitaBrutaTotal = receitaPorHora + receitaContratoMensal;
 
   const impostoSalas = receitaBrutaTotal * aliquotaSimples;

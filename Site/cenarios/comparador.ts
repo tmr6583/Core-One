@@ -1,7 +1,7 @@
-import { PRESETS_CAPEX_COMPLEMENTAR } from '../dados/padroesCoreOne';
+import { PADROES_CORE_ONE, PRESETS_CAPEX_COMPLEMENTAR } from '../dados/padroesCoreOne';
 import type { ModeloAquisicao, Premissas, ResultadoCompleto } from '../dados/tipos';
 import { calcularRegimeComAlunos, simularProjeto } from '../motor';
-import { calcularCapacidade } from '../motor/capacidade';
+import { calcularCapacidade, calcularHorasSalasMes } from '../motor/capacidade';
 import {
   calcularCapex,
   calcularSaldoDevedorEmprestimoNoMes,
@@ -9,6 +9,20 @@ import {
   calcularSaldoDevedorLuvasNoMes,
   obterValorMusculacaoModalidade,
 } from '../motor/capexFinanciamento';
+import {
+  aplicarFatoresCenario,
+  CAMPOS_CUSTO_DESPESAS,
+  CAMPOS_CUSTO_EQUIPE,
+  CAMPOS_PRECO_PLANOS,
+  escalarCampos,
+  escalarDemandaAlunos,
+} from './fatoresCenario';
+
+const brlInteiro = (v: number): string => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
+/** Salas usadas no preset de ocupação alta (as 4 salas fora da zona CONFERIR da planta). */
+const SALAS_PRESET_UPSIDE = 4;
+/** Valor estimado da conta de água que deixaria de ser paga se estiver no condomínio. */
+const AGUA_ESTIMADA_MENSAL = 850;
 
 export interface ItemTornado {
   id: string;
@@ -32,21 +46,21 @@ export const PRESETS_RAPIDOS: PresetRapido[] = [
   {
     id: 'capex-otimista',
     grupo: 'CAPEX',
-    rotulo: 'CAPEX Otimista (R$ 63,3k)',
+    rotulo: PRESETS_CAPEX_COMPLEMENTAR.otimista.rotulo,
     descricao: PRESETS_CAPEX_COMPLEMENTAR.otimista.descricao,
     aplicar: () => PRESETS_CAPEX_COMPLEMENTAR.otimista.valores,
   },
   {
     id: 'capex-realista',
     grupo: 'CAPEX',
-    rotulo: 'CAPEX Realista (R$ 101,2k)',
+    rotulo: PRESETS_CAPEX_COMPLEMENTAR.realista.rotulo,
     descricao: PRESETS_CAPEX_COMPLEMENTAR.realista.descricao,
     aplicar: () => PRESETS_CAPEX_COMPLEMENTAR.realista.valores,
   },
   {
     id: 'capex-pessimista',
     grupo: 'CAPEX',
-    rotulo: 'CAPEX Pessimista (R$ 152,8k)',
+    rotulo: PRESETS_CAPEX_COMPLEMENTAR.pessimista.rotulo,
     descricao: PRESETS_CAPEX_COMPLEMENTAR.pessimista.descricao,
     aplicar: () => PRESETS_CAPEX_COMPLEMENTAR.pessimista.valores,
   },
@@ -61,8 +75,8 @@ export const PRESETS_RAPIDOS: PresetRapido[] = [
     id: 'salas-40',
     grupo: 'Salas',
     rotulo: 'Salas a 40% (Upside)',
-    descricao: 'Cenário de alta: ocupação de 40% nas 4 salas (padrão 30%) sobre a grade de 293 h/mês',
-    aplicar: () => ({ numSalas: 4, ocupacaoSalasPct: 40 }),
+    descricao: `Cenário de alta: ocupação de 40% nas ${SALAS_PRESET_UPSIDE} salas (padrão ${PADROES_CORE_ONE.ocupacaoSalasPct}%) sobre a grade de ${calcularHorasSalasMes(PADROES_CORE_ONE)} h/mês`,
+    aplicar: () => ({ numSalas: SALAS_PRESET_UPSIDE, ocupacaoSalasPct: 40 }),
   },
   {
     id: 'salas-6',
@@ -82,62 +96,36 @@ export const PRESETS_RAPIDOS: PresetRapido[] = [
     id: 'agua-no-pacote',
     grupo: 'Tributário & Imóvel',
     rotulo: 'Se Água Inclusa no Condomínio',
-    descricao: 'Reduz R$ 850/mês caso a conta de água já componha o boleto de R$ 16.850',
-    aplicar: (p) => ({ energiaAguaInternet: Math.max(0, p.energiaAguaInternet - 850) }),
+    descricao: `Reduz ${brlInteiro(AGUA_ESTIMADA_MENSAL)}/mês caso a conta de água já componha o boleto de ${brlInteiro(PADROES_CORE_ONE.aluguelMensal)}`,
+    aplicar: (p) => ({
+      energiaAguaInternet: Math.max(0, p.energiaAguaInternet - AGUA_ESTIMADA_MENSAL),
+    }),
   },
   {
     id: 'equip-financiado',
     grupo: 'Aquisição',
     rotulo: 'Equipamentos Financiados (CDC)',
-    descricao: 'Preserva caixa inicial financiando o parque em 36x sobre o preço à vista',
+    descricao:
+      'Preserva caixa inicial financiando o parque no CDC (entrada, prazo e taxa das premissas de financiamento)',
     aplicar: () => ({ modeloEquipamentos: 'financiado' }),
   },
   {
     id: 'equip-avista',
     grupo: 'Aquisição',
     rotulo: 'Equipamentos à Vista',
-    descricao: 'Volta para compra à vista com 12% de desconto MoveX',
+    descricao: 'Volta para compra à vista (usa o preço à vista do parque de musculação)',
     aplicar: () => ({ modeloEquipamentos: 'avista' }),
   },
 ];
 
 export function gerarCenarioExtremo(p: Premissas, direcao: -1 | 1): Premissas {
-  const fA = 1 + direcao * (p.varAlunosPct / 100);
-  const fO = 1 + direcao * (p.varOcupacaoSalasPct / 100);
-  const fP = 1 + direcao * (p.varPrecosPct / 100);
-  const fC = 1 - direcao * (p.varCustosPct / 100);
-  const fR = 1 - direcao * (p.varRampaPct / 100);
-
-  return {
-    ...p,
-    pctOcupacaoMadura: Math.min(100, Math.max(10, Math.round(p.pctOcupacaoMadura * fA))),
-    metaDemandaAlunos: Math.max(10, Math.round(p.metaDemandaAlunos * fA)),
-    novosAlunosMes: Math.max(0, Math.round(p.novosAlunosMes * fA)),
-    ocupacaoSalasPct: Math.min(100, Math.max(0, p.ocupacaoSalasPct * fO)),
-    preco2x: p.preco2x * fP,
-    preco3x: p.preco3x * fP,
-    preco5x: p.preco5x * fP,
-    precoHoraSala: p.precoHoraSala * fP,
-    precoHoraAvulsa: p.precoHoraAvulsa * fP,
-    precoHoraTurno: p.precoHoraTurno * fP,
-    valorContratoMensalSala: p.valorContratoMensalSala * fP,
-    custoResponsavel: p.custoResponsavel * fC,
-    custoHoristaPico: p.custoHoristaPico * fC,
-    custoEstagiario: p.custoEstagiario * fC,
-    custoRecepcionista: p.custoRecepcionista * fC,
-    custoLimpeza: p.custoLimpeza * fC,
-    energiaAguaInternet: p.energiaAguaInternet * fC,
-    marketingMensal: p.marketingMensal * fC,
-    sistemaGestaoAcesso: p.sistemaGestaoAcesso * fC,
-    contabilidadeMensal: p.contabilidadeMensal * fC,
-    manutencaoLimpezaMat: p.manutencaoLimpezaMat * fC,
-    seguroTaxasMensal: p.seguroTaxasMensal * fC,
-    ecadMensal: p.ecadMensal * fC,
-    outrasDespesas: p.outrasDespesas * fC,
-    reposicaoEquipAnual: p.reposicaoEquipAnual * fC,
-    mesesRampa: p.mesesRampa > 0 ? Math.max(1, Math.round(p.mesesRampa * fR)) : 0,
-    mesesRampaSalas: p.mesesRampaSalas > 0 ? Math.max(1, Math.round(p.mesesRampaSalas * fR)) : 0,
-  };
+  return aplicarFatoresCenario(p, {
+    alunos: 1 + direcao * (p.varAlunosPct / 100),
+    ocupacaoSalas: 1 + direcao * (p.varOcupacaoSalasPct / 100),
+    precos: 1 + direcao * (p.varPrecosPct / 100),
+    custos: 1 - direcao * (p.varCustosPct / 100),
+    rampa: 1 - direcao * (p.varRampaPct / 100),
+  });
 }
 
 export function compararTresCenarios(p: Premissas): {
@@ -158,7 +146,7 @@ export function compararModalidadesEquipamentos(p: Premissas): Array<{
   resultado: ResultadoCompleto;
 }> {
   const lista: Array<[ModeloAquisicao, string]> = [
-    ['avista', 'À vista com desconto'],
+    ['avista', 'À vista'],
     ['financiado', 'Financiado (CDC s/ à vista)'],
     ['leasing', 'Locação / Leasing'],
   ];
@@ -169,23 +157,22 @@ export function compararModalidadesEquipamentos(p: Premissas): Array<{
   }));
 }
 
-export function calcularTornadoSensibilidade(p: Premissas, baseRes: ResultadoCompleto): ItemTornado[] {
+export function calcularTornadoSensibilidade(
+  p: Premissas,
+  baseRes: ResultadoCompleto
+): ItemTornado[] {
   const lucroBase = baseRes.regime.retiradaTotalSociosMensal;
 
   const testes: Array<{ id: string; rotulo: string; mudar: (f: number) => Partial<Premissas> }> = [
     {
       id: 'precos',
       rotulo: 'Preços dos Planos',
-      mudar: (f) => ({ preco2x: p.preco2x * f, preco3x: p.preco3x * f, preco5x: p.preco5x * f }),
+      mudar: (f) => escalarCampos(p, CAMPOS_PRECO_PLANOS, f),
     },
     {
       id: 'ocupacao-madura',
       rotulo: 'Alunos na Maturidade',
-      mudar: (f) => ({
-        pctOcupacaoMadura: Math.min(100, Math.max(10, p.pctOcupacaoMadura * f)),
-        metaDemandaAlunos: Math.max(10, Math.round(p.metaDemandaAlunos * f)),
-        novosAlunosMes: Math.max(0, p.novosAlunosMes * f),
-      }),
+      mudar: (f) => escalarDemandaAlunos(p, f),
     },
     {
       id: 'aluguel',
@@ -203,32 +190,19 @@ export function calcularTornadoSensibilidade(p: Premissas, baseRes: ResultadoCom
     {
       id: 'equipe',
       rotulo: 'Custo da Equipe',
-      mudar: (f) => ({
-        custoResponsavel: p.custoResponsavel * f,
-        custoHoristaPico: p.custoHoristaPico * f,
-        custoEstagiario: p.custoEstagiario * f,
-        custoRecepcionista: p.custoRecepcionista * f,
-        custoLimpeza: p.custoLimpeza * f,
-      }),
+      mudar: (f) => escalarCampos(p, CAMPOS_CUSTO_EQUIPE, f),
     },
     {
       id: 'outras-despesas',
       rotulo: 'Contas, Marketing, ECAD e Manut.',
-      mudar: (f) => ({
-        energiaAguaInternet: p.energiaAguaInternet * f,
-        marketingMensal: p.marketingMensal * f,
-        sistemaGestaoAcesso: p.sistemaGestaoAcesso * f,
-        contabilidadeMensal: p.contabilidadeMensal * f,
-        manutencaoLimpezaMat: p.manutencaoLimpezaMat * f,
-        seguroTaxasMensal: p.seguroTaxasMensal * f,
-        ecadMensal: p.ecadMensal * f,
-        reposicaoEquipAnual: p.reposicaoEquipAnual * f,
-      }),
+      mudar: (f) => escalarCampos(p, CAMPOS_CUSTO_DESPESAS, f),
     },
     {
       id: 'capacidade',
       rotulo: 'Vagas Simultâneas / Grade',
-      mudar: (f) => ({ aproveitamentoGradePct: Math.min(100, Math.max(10, p.aproveitamentoGradePct * f)) }),
+      mudar: (f) => ({
+        aproveitamentoGradePct: Math.min(100, Math.max(10, p.aproveitamentoGradePct * f)),
+      }),
     },
   ];
 
@@ -282,12 +256,7 @@ export function calcularMatrizAlunosPreco(
 
   const linhas = listaAlunos.map((n) => {
     const lucros = fatoresPreco.map((f) => {
-      const pCena: Premissas = {
-        ...p,
-        preco2x: p.preco2x * f,
-        preco3x: p.preco3x * f,
-        preco5x: p.preco5x * f,
-      };
+      const pCena: Premissas = { ...p, ...escalarCampos(p, CAMPOS_PRECO_PLANOS, f) };
       const capCena = calcularCapacidade(pCena);
       const capexCena = calcularCapex(pCena);
       const r = calcularRegimeComAlunos(pCena, capCena, capexCena, n).retiradaTotalSociosMensal;
@@ -312,15 +281,21 @@ export interface PontoLucroAlunos {
   anexo: 'III' | 'V' | 'manual';
 }
 
-export function calcularCurvaLucroPorAlunos(res: ResultadoCompleto): PontoLucroAlunos[] {
-  const { premissas: p, capacidade: cap, capex } = res;
-  // Eixo até 110% da lotação prática, estendido para conter o empate e o maduro
-  // (limitado a 120% da lotação física: empate acima disso fica fora da escala e o texto avisa)
+/**
+ * Eixo de alunos dos gráficos por número de alunos: até 110% da lotação prática, estendido para conter
+ * o empate e o maduro (limitado a 120% da lotação física: empate acima disso fica fora da escala e o texto avisa).
+ * Inclui sempre o ponto de equilíbrio e os alunos do regime maduro, para as linhas de referência caírem num ponto.
+ */
+export function gerarEixoAlunos(res: ResultadoCompleto, incluirLotacao: boolean): number[] {
+  const cap = res.capacidade;
   const tetoEixo = Math.max(20, Math.ceil(cap.lotacaoFisicaAlunos * 1.2));
   const maxAlunos = Math.max(
     20,
     Math.ceil(cap.lotacaoMaximaAlunos * 1.1),
-    Math.min(tetoEixo, Math.max(res.pontoEquilibrioAlunos ?? 0, Math.round(res.regime.alunosAtivos)))
+    Math.min(
+      tetoEixo,
+      Math.max(res.pontoEquilibrioAlunos ?? 0, Math.round(res.regime.alunosAtivos))
+    )
   );
   const passo = Math.max(1, Math.round(maxAlunos / 45));
   const pontos = new Set<number>();
@@ -331,18 +306,21 @@ export function calcularCurvaLucroPorAlunos(res: ResultadoCompleto): PontoLucroA
     pontos.add(res.pontoEquilibrioAlunos);
   }
   pontos.add(Math.round(res.regime.alunosAtivos));
-  pontos.add(cap.lotacaoMaximaAlunos);
+  if (incluirLotacao) pontos.add(cap.lotacaoMaximaAlunos);
+  return [...pontos].sort((a, b) => a - b);
+}
 
-  return [...pontos]
-    .sort((a, b) => a - b)
-    .map((n) => {
-      const reg = calcularRegimeComAlunos(p, cap, capex, n);
-      return {
-        alunos: n,
-        lucro: reg.retiradaTotalSociosMensal,
-        anexo: reg.anexoSimples,
-      };
-    });
+export function calcularCurvaLucroPorAlunos(res: ResultadoCompleto): PontoLucroAlunos[] {
+  const { premissas: p, capacidade: cap, capex } = res;
+
+  return gerarEixoAlunos(res, true).map((n) => {
+    const reg = calcularRegimeComAlunos(p, cap, capex, n);
+    return {
+      alunos: n,
+      lucro: reg.retiradaTotalSociosMensal,
+      anexo: reg.anexoSimples,
+    };
+  });
 }
 
 export interface PontoMargemContribuicao {
@@ -385,30 +363,11 @@ export function calcularMargemContribuicaoRegime(
  */
 export function calcularCurvaMargemContribuicao(res: ResultadoCompleto): PontoMargemContribuicao[] {
   const { premissas: p, capacidade: cap, capex } = res;
-  // Eixo até 110% da lotação prática, estendido para conter o empate e o maduro
-  // (limitado a 120% da lotação física: empate acima disso fica fora da escala e o texto avisa)
-  const tetoEixo = Math.max(20, Math.ceil(cap.lotacaoFisicaAlunos * 1.2));
-  const maxAlunos = Math.max(
-    20,
-    Math.ceil(cap.lotacaoMaximaAlunos * 1.1),
-    Math.min(tetoEixo, Math.max(res.pontoEquilibrioAlunos ?? 0, Math.round(res.regime.alunosAtivos)))
-  );
-  const passo = Math.max(1, Math.round(maxAlunos / 45));
-  const pontos = new Set<number>();
 
-  for (let n = 0; n <= maxAlunos; n += passo) pontos.add(n);
-  pontos.add(maxAlunos);
-  if (res.pontoEquilibrioAlunos !== null && res.pontoEquilibrioAlunos <= maxAlunos) {
-    pontos.add(res.pontoEquilibrioAlunos);
-  }
-  pontos.add(Math.round(res.regime.alunosAtivos));
-
-  return [...pontos]
-    .sort((a, b) => a - b)
-    .map((n) => ({
-      alunos: n,
-      ...calcularMargemContribuicaoRegime(calcularRegimeComAlunos(p, cap, capex, n)),
-    }));
+  return gerarEixoAlunos(res, false).map((n) => ({
+    alunos: n,
+    ...calcularMargemContribuicaoRegime(calcularRegimeComAlunos(p, cap, capex, n)),
+  }));
 }
 
 export interface PontoOcupacaoSalas {
@@ -461,9 +420,7 @@ export function calcularCurvaLiquidacao(
   const vidaMeses = Math.max(12, p.vidaUtilEquipAnos * 12);
   const muscModalidade = obterValorMusculacaoModalidade(p);
   const baseParqueProprio =
-    p.modeloEquipamentos === 'leasing'
-      ? 0
-      : muscModalidade + p.equipPilates + p.equipCardioPesos;
+    p.modeloEquipamentos === 'leasing' ? 0 : muscModalidade + p.equipPilates + p.equipCardioPesos;
   const baseInfra = p.equipSplits + p.equipMobiliarioMacas + p.equipTiAcesso;
 
   return marcosBase.map((m) => {

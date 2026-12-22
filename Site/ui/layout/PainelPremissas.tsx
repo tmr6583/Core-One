@@ -47,7 +47,12 @@ export const PainelPremissas: React.FC<Props> = ({
     const q = busca.trim().toLowerCase();
     return GRUPOS_PREMISSAS.map((g) => {
       const campos = g.campos.filter((c) => {
-        if (!q && modo === 'essencial' && !c.essencial && !Object.prototype.hasOwnProperty.call(overrides, c.id)) {
+        if (
+          !q &&
+          modo === 'essencial' &&
+          !c.essencial &&
+          !Object.prototype.hasOwnProperty.call(overrides, c.id)
+        ) {
           return false;
         }
         if (!q) return true;
@@ -82,7 +87,12 @@ export const PainelPremissas: React.FC<Props> = ({
               </button>
             )}
             {abertaMobile && (
-              <button type="button" className="btn btn-sm" onClick={onFecharMobile} aria-label="Fechar">
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={onFecharMobile}
+                aria-label="Fechar"
+              >
                 <X size={15} />
               </button>
             )}
@@ -90,7 +100,8 @@ export const PainelPremissas: React.FC<Props> = ({
         </div>
 
         <p className="card-sub" style={{ marginBottom: 10 }}>
-          Todos os campos podem ser editados a qualquer momento. Os padrões seguem a pasta <code>Dados/</code> e as regras confirmadas.
+          Todos os campos podem ser editados a qualquer momento. Os padrões seguem a pasta{' '}
+          <code>Dados/</code> e as regras confirmadas.
         </p>
 
         <div className="seg-control" style={{ marginBottom: 8 }}>
@@ -125,6 +136,7 @@ export const PainelPremissas: React.FC<Props> = ({
             type="text"
             className="search-input"
             style={{ paddingLeft: 30 }}
+            aria-label="Buscar campo de premissa"
             placeholder="Buscar campo (ex.: aluguel, salas, pilates)..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
@@ -168,6 +180,7 @@ export const PainelPremissas: React.FC<Props> = ({
             <input
               type="text"
               className="search-input"
+              aria-label="Nome do cenário a salvar"
               placeholder="Nome do cenário atual..."
               value={nomeNovoCenario}
               onChange={(e) => setNomeNovoCenario(e.target.value)}
@@ -210,11 +223,7 @@ export const PainelPremissas: React.FC<Props> = ({
                   {c.nome}
                 </span>
                 <div style={{ display: 'flex', gap: 4 }}>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => onCarregarCenario(c)}
-                  >
+                  <button type="button" className="btn btn-sm" onClick={() => onCarregarCenario(c)}>
                     Abrir
                   </button>
                   <button
@@ -255,8 +264,9 @@ export const PainelPremissas: React.FC<Props> = ({
                   background: 'var(--surface-2)',
                 }}
               >
-                Área total: <strong>{num(premissas.areaTerreo + premissas.areaPavSuperior)} m²</strong> · Aluguel/m²:{' '}
-                <strong className="tabular">{brl2(resultado.aluguelPorM2)}/m²</strong>
+                Área total:{' '}
+                <strong>{num(premissas.areaTerreo + premissas.areaPavSuperior)} m²</strong> ·
+                Aluguel/m²: <strong className="tabular">{brl2(resultado.aluguelPorM2)}/m²</strong>
               </div>
             )}
             {grupo.campos.map((campo) => (
@@ -274,7 +284,10 @@ export const PainelPremissas: React.FC<Props> = ({
                     dicaInativo="Para parcelar, informe o nº de parcelas."
                   />
                 )}
-                {campo.id === (premissas.modeloEquipamentos === 'leasing' ? 'leasingVrgPct' : 'financPrazoMeses') && (
+                {campo.id ===
+                  (premissas.modeloEquipamentos === 'leasing'
+                    ? 'leasingVrgPct'
+                    : 'financPrazoMeses') && (
                   <ResumoParcelamentoPainel
                     titulo="Parcelamento dos equipamentos"
                     resumo={resumirParcelamentoEquip(premissas, resultado.capex)}

@@ -51,7 +51,7 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         rotulo: 'Aluguel mensal (Lojas A+B)',
         unidade: 'R$/mês',
         tipo: 'numero',
-        passo: 100,
+        passo: 50,
         min: 0,
         max: 500000,
         ajuda: 'Valor total mensal do contrato de locação das duas lojas.',
@@ -96,7 +96,7 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         ajuda: 'Valor pago pelo ponto comercial (não retorna ao fim do contrato). À vista na assinatura ou parcelado com o locador (campos abaixo).',
         essencial: true,
         origem: 'socios',
-        fonte: 'Definido pelos sócios (RN-010): R$ 70.000',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (antes R$ 70.000, RN-010)',
       },
       {
         id: 'luvasParcelas',
@@ -110,7 +110,7 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         ajuda: '0 = luvas pagas à vista na assinatura. Acima de 0, a entrada sai na assinatura e o restante em parcelas mensais.',
         essencial: true,
         origem: 'socios',
-        fonte: 'Padrão: à vista (RN-026); parcelamento editável',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao}',
       },
       {
         id: 'luvasEntradaPct',
@@ -123,7 +123,7 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         ajuda: 'Percentual das luvas pago na assinatura quando parceladas. Só vale com nº de parcelas acima de 0.',
         essencial: true,
         origem: 'socios',
-        fonte: 'Padrão neutro editável: 0%',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} de entrada',
       },
       {
         id: 'luvasTaxaMensal',
@@ -136,7 +136,7 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         ajuda: '0 = parcelas iguais sem juros. Acima de 0, parcelas fixas pela tabela Price. Só vale com nº de parcelas acima de 0.',
         essencial: true,
         origem: 'socios',
-        fonte: 'Padrão neutro editável: sem juros',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (sem juros)',
       },
       {
         id: 'luvasInicioParcelas',
@@ -150,7 +150,7 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         ajuda: 'Quando começa a 1ª parcela das luvas. A entrada, se houver, sai sempre na assinatura.',
         essencial: true,
         origem: 'socios',
-        fonte: 'Padrão neutro editável: na assinatura',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao}',
       },
       {
         id: 'caucaoMeses',
@@ -178,7 +178,7 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         ajuda: 'Meses iniciais sem pagar aluguel a partir da assinatura. Com 3 meses e 2 de obra, o 1º mês aberto também fica isento.',
         essencial: true,
         origem: 'socios',
-        fonte: 'Definido pelos sócios (RN-010): 3 meses',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (antes 3 meses, RN-010)',
       },
       {
         id: 'mesesObra',
@@ -226,7 +226,7 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
   {
     id: 'capex',
     titulo: 'Investimento Inicial (Obra & Equipamentos)',
-    descricao: 'Obra balizada pela Planta R0, máquinas pela MoveX 996 e itens complementares na faixa Realista.',
+    descricao: 'Obra e equipamentos definidos pelos sócios em 22/12/2026 (referências: Planta R0, orçamento MoveX 996 e faixa Realista).',
     campos: [
       {
         id: 'obraTerreo',
@@ -238,8 +238,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         max: 5000000,
         ajuda: 'Pintura, demolições, louças, forro de gesso, fachada e reparos do split existente.',
         essencial: true,
-        origem: 'documento',
-        fonte: 'Planta Executiva R0 (25/11/2026): R$ 55.000',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (a Planta Executiva R0 de 25/11/2026 estimava R$ 55.000)',
       },
       {
         id: 'obraPavSuperior',
@@ -251,8 +251,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         max: 5000000,
         ajuda: 'Drywall das salas, elétrica, iluminação, pontos de água/esgoto e infra para splits.',
         essencial: true,
-        origem: 'documento',
-        fonte: 'Planta Executiva R0 (25/11/2026): R$ 65.000',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (a Planta Executiva R0 de 25/11/2026 estimava R$ 65.000)',
       },
       {
         id: 'contingenciaObraPct',
@@ -273,14 +273,14 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         unidade: '',
         tipo: 'select',
         opcoes: [
-          { valor: 'avista', rotulo: 'À vista com desconto (padrão)' },
+          { valor: 'avista', rotulo: 'À vista' },
           { valor: 'financiado', rotulo: 'Parcelado / Financiado (CDC)' },
           { valor: 'leasing', rotulo: 'Locação / Leasing mensal' },
         ],
         ajuda: 'Define como os equipamentos (musculação, Pilates e cardio) impactam o caixa inicial e mensal.',
         essencial: true,
         origem: 'socios',
-        fonte: 'Definido pelos sócios (RN-011): À vista',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (antes à vista, RN-011)',
       },
       {
         id: 'equipMusculacaoAvista',
@@ -290,10 +290,10 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         passo: 500,
         min: 0,
         max: 5000000,
-        ajuda: '9 máquinas MoveX Force Pro com 12% de desconto à vista.',
+        ajuda: '9 máquinas de musculação. Preço usado na compra à vista e no CDC com juros (o banco paga o fornecedor à vista).',
         essencial: true,
-        origem: 'documento',
-        fonte: 'Orçamento MoveX Nº 996 (18/11/2026): R$ 74.527,20',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (orçamento MoveX Nº 996 de 18/11/2026: R$ 74.527,20)',
       },
       {
         id: 'equipMusculacaoPrazo',
@@ -303,10 +303,10 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         passo: 500,
         min: 0,
         max: 5000000,
-        ajuda: 'Valor cheio sem desconto à vista, usado no modo financiado ou comparativo.',
+        ajuda: 'Preço de tabela a prazo. Usado no leasing e no parcelamento direto sem juros (taxa 0%); na compra à vista e no CDC com juros vale o preço à vista acima.',
         essencial: false,
-        origem: 'documento',
-        fonte: 'Orçamento MoveX Nº 996 (18/11/2026): R$ 84.690,00',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (orçamento MoveX Nº 996: R$ 84.690,00)',
       },
       {
         id: 'equipPilates',
@@ -318,8 +318,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         max: 1000000,
         ajuda: 'Cadillac, Reformer, Step Chair, Ladder Barrel e acessórios da sala de Pilates.',
         essencial: true,
-        origem: 'pesquisa',
-        fonte: 'Faixa Realista confirmada (RN-018): R$ 24.000',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (faixa Realista RN-018: R$ 24.000)',
       },
       {
         id: 'equipCardioPesos',
@@ -331,8 +331,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         max: 2000000,
         ajuda: '2 esteiras profissionais, 1 bike/elíptico, halteres com rack, barras, anilhas e bancos.',
         essencial: true,
-        origem: 'pesquisa',
-        fonte: 'Faixa Realista confirmada (RN-018): R$ 46.000',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (faixa Realista RN-018: R$ 46.000)',
       },
       {
         id: 'equipSplits',
@@ -357,8 +357,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         max: 500000,
         ajuda: 'Marcenaria de recepção, 2 poltronas, armários, copa e macas das salas de saúde.',
         essencial: false,
-        origem: 'pesquisa',
-        fonte: 'Pesquisa v2.3.3 (realista): recepção/balcão R$ 4.000 + 2 poltronas R$ 1.200 + armários/copa R$ 3.000 + 4 macas manuais R$ 6.000 = R$ 14.200 (faixa R$ 7.800–36.300)',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (pesquisa v2.3.3: R$ 14.200; faixa R$ 7.800–36.300)',
       },
       {
         id: 'equipTiAcesso',
@@ -370,8 +370,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         max: 500000,
         ajuda: 'Leitor facial, computador recepção, Wi-Fi Mesh, som ambiente e CFTV.',
         essencial: false,
-        origem: 'pesquisa',
-        fonte: 'Definido pelo usuário (v2.3.3): R$ 7.000',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (antes R$ 7.000, v2.3.3)',
       },
       {
         id: 'freteLicencas',
@@ -422,8 +422,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         max: 100,
         ajuda: 'Percentual dos aparelhos (musculação, Pilates e cardio) pago na abertura quando a forma de compra é "Parcelado / Financiado (CDC)".',
         essencial: true,
-        origem: 'pesquisa',
-        fonte: 'Referência de financiamento PJ: 25%',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (referência de financiamento PJ: 25%)',
       },
       {
         id: 'financTaxaMensal',
@@ -435,8 +435,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         max: 15,
         ajuda: 'Taxa mensal (tabela Price). 0 = parcelado direto sem juros, pelo preço de tabela a prazo.',
         essencial: true,
-        origem: 'pesquisa',
-        fonte: 'Referência CDC equipamentos: 1,95% a.m.',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (referência CDC equipamentos: 1,95% a.m.)',
       },
       {
         id: 'financPrazoMeses',
@@ -449,8 +449,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         inteiro: true,
         ajuda: 'Número de parcelas mensais (0 equivale a compra à vista).',
         essencial: true,
-        origem: 'pesquisa',
-        fonte: 'Prazo usual: 36 meses',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (prazo usual de CDC: 36 meses)',
       },
       {
         id: 'leasingMensal',
@@ -676,7 +676,7 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         rotulo: 'Meta comercial de alunos (modo demanda)',
         unidade: 'alunos',
         tipo: 'numero',
-        passo: 5,
+        passo: 1,
         min: 10,
         max: 1000,
         inteiro: true,
@@ -1020,7 +1020,7 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         rotulo: 'Repasse líquido por check-in (agregador)',
         unidade: 'R$/aula',
         tipo: 'numero',
-        passo: 2,
+        passo: 1,
         min: 5,
         max: 200,
         ajuda: 'Valor líquido recebido por presença de aluno Wellhub/TotalPass quando ativo.',
@@ -1497,6 +1497,20 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         fonte: 'Piso R$ 0 na rampa; na maturidade sobe até manter o Fator R na meta (valor aplicado aparece na DRE madura)',
       },
       {
+        id: 'numSocios',
+        rotulo: 'Número de sócios (dividem o pró-labore)',
+        unidade: 'sócios',
+        tipo: 'numero',
+        passo: 1,
+        min: 1,
+        max: 10,
+        inteiro: true,
+        ajuda: 'O pró-labore total é dividido igualmente entre os sócios; INSS (11% até o teto) e IRRF são calculados por sócio.',
+        essencial: false,
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao}',
+      },
+      {
         id: 'sociosComOutraRendaPF',
         rotulo: 'Sócios já têm outra renda alta na PF (DIRPF)',
         unidade: '',
@@ -1659,13 +1673,13 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         rotulo: 'Alíquota manual do Simples',
         unidade: '%',
         tipo: 'numero',
-        passo: 0.5,
+        passo: 0.01,
         min: 0,
         max: 40,
         ajuda: 'Usada apenas se o cálculo do Simples estiver no modo Manual.',
         essencial: false,
         origem: 'pesquisa',
-        fonte: 'Referência manual: 12%',
+        fonte: 'Referência manual: {padrao}',
       },
       {
         id: 'taxaCartaoStudioPct',
@@ -1758,13 +1772,13 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         rotulo: 'Empréstimo bancário (opcional)',
         unidade: 'R$',
         tipo: 'numero',
-        passo: 10000,
+        passo: 1000,
         min: 0,
         max: 10000000,
         ajuda: 'Valor de linha de crédito para reduzir desembolso imediato dos sócios.',
         essencial: false,
         origem: 'socios',
-        fonte: 'Sem empréstimo inicial (0)',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (financia a obra)',
       },
       {
         id: 'emprestimoTaxaMensal',
@@ -1776,8 +1790,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         max: 15,
         ajuda: 'Taxa mensal caso haja empréstimo.',
         essencial: false,
-        origem: 'pesquisa',
-        fonte: 'Referência crédito PJ: 1,8% a.m.',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (referência crédito PJ: 1,8% a.m.)',
       },
       {
         id: 'emprestimoPrazoMeses',
@@ -1790,8 +1804,8 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
         inteiro: true,
         ajuda: 'Prazo de amortização após a carência.',
         essencial: false,
-        origem: 'pesquisa',
-        fonte: 'Prazo padrão: 36 meses',
+        origem: 'socios',
+        fonte: 'Definido pelos sócios (22/12/2026): {padrao} (prazo usual: 36 meses)',
       },
       {
         id: 'emprestimoCarenciaMeses',
@@ -1956,6 +1970,29 @@ export const GRUPOS_PREMISSAS: GrupoSchema[] = [
   },
 ];
 
+/** Formata um valor de premissa com a unidade do campo (ex.: "R$ 95.000", "1,5% a.m.", "6 parcelas"). */
+export function formatarValorCampo(campo: CampoSchema, valor: unknown): string {
+  if (campo.tipo === 'select') {
+    return campo.opcoes?.find((o) => o.valor === valor)?.rotulo ?? String(valor);
+  }
+  if (campo.tipo === 'booleano') return valor ? 'Sim' : 'Não';
+  if (typeof valor !== 'number') return String(valor);
+  const numero = valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  const unidade = campo.unidade.trim();
+  if (unidade.startsWith('R$')) return `R$ ${numero}${unidade.slice(2)}`;
+  if (unidade.startsWith('%')) return `${numero}${unidade}`;
+  return unidade ? `${numero} ${unidade}` : numero;
+}
+
+// Fontes com "{padrao}" mostram sempre o valor padrão vigente (evita texto desatualizado ao mudar padrões).
+for (const grupo of GRUPOS_PREMISSAS) {
+  for (const campo of grupo.campos) {
+    if (campo.fonte?.includes('{padrao}')) {
+      campo.fonte = campo.fonte.replace('{padrao}', formatarValorCampo(campo, PADROES_CORE_ONE[campo.id]));
+    }
+  }
+}
+
 export const MAPA_CAMPOS: Record<ChavePremissa, CampoSchema> = Object.fromEntries(
   GRUPOS_PREMISSAS.flatMap((g) => g.campos.map((c) => [c.id, c]))
 ) as Record<ChavePremissa, CampoSchema>;
@@ -2001,8 +2038,8 @@ export function normalizarPremissas(
     const numero =
       typeof valorBruto === 'number'
         ? valorBruto
-        : typeof valorBruto === 'string' && valorBruto.trim() !== ''
-          ? Number(valorBruto.replace(/\./g, '').replace(',', '.'))
+        : typeof valorBruto === 'string'
+          ? interpretarNumeroTexto(valorBruto)
           : NaN;
 
     if (Number.isFinite(numero)) {
@@ -2014,6 +2051,27 @@ export function normalizarPremissas(
   }
 
   return resultado as unknown as Premissas;
+}
+
+/**
+ * Converte texto numérico em número aceitando os dois formatos:
+ * - pt-BR (vírgula decimal, ponto de milhar): "1.234,56" → 1234.56; "12,37" → 12.37
+ * - padrão JSON/JS (ponto decimal): "1.5" → 1.5; "12.37" → 12.37
+ * Com vírgula, o texto é lido como pt-BR. Sem vírgula, mais de um ponto indica separador de milhar
+ * ("1.234.567" → 1234567); um ponto só é sempre decimal ("1.500" → 1.5), como em JSON.
+ */
+export function interpretarNumeroTexto(texto: string): number {
+  const t = texto.trim().replace(/\s|R\$|%/g, '');
+  if (t === '') return NaN;
+  if (t.includes(',')) {
+    if (!/^[-+]?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(t)) return NaN;
+    return Number(t.replace(/\./g, '').replace(',', '.'));
+  }
+  if ((t.match(/\./g) ?? []).length > 1) {
+    if (!/^[-+]?\d{1,3}(\.\d{3})+$/.test(t)) return NaN;
+    return Number(t.replace(/\./g, ''));
+  }
+  return Number(t);
 }
 
 /**

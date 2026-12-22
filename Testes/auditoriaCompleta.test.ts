@@ -9,14 +9,15 @@ import {
   compararTresCenarios,
 } from '../Site/cenarios/comparador';
 import { gerarTendenciasResumidas, gerarVeredito } from '../Site/cenarios/geradorTendencias';
-import { PADROES_CORE_ONE } from '../Site/dados/padroesCoreOne';
+import { PREMISSAS_REFERENCIA } from './fixtures/premissasReferencia';
 import { simularProjeto } from '../Site/motor';
 
 describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contábil', () => {
   it('confere manualmente todos os números do cenário oficial v2.3.0 (Lista Calibrada RJ 2026)', () => {
     // Conferência manual feita com maturidade em 75% (RN-019) e base à vista pré-22/12/2026.
     const res = simularProjeto({
-      ...PADROES_CORE_ONE,
+      ...PREMISSAS_REFERENCIA,
+      ...PREMISSAS_REFERENCIA,
       pctOcupacaoMadura: 75,
       luvas: 70000,
       luvasParcelas: 0,
@@ -66,7 +67,7 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
     expect(res.vplRiscoEmpreendedor).toBeGreaterThan(100000);
 
     // 8. Desacoplamento real: ampliar horário do estúdio p/ 6h–21h NÃO altera receita das salas!
-    const estendido = simularProjeto({ ...PADROES_CORE_ONE, abreSemana: 6, fechaSemana: 21 });
+    const estendido = simularProjeto({ ...PREMISSAS_REFERENCIA, abreSemana: 6, fechaSemana: 21 });
     expect(estendido.regime.sublocacao.receitaBrutaTotal).toBeCloseTo(
       res.regime.sublocacao.receitaBrutaTotal,
       6
@@ -74,7 +75,8 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
 
     // 9. Modo demanda_alvo: ampliar horário NÃO multiplica alunos na maturidade!
     const porDemanda = simularProjeto({
-      ...PADROES_CORE_ONE,
+      ...PREMISSAS_REFERENCIA,
+      ...PREMISSAS_REFERENCIA,
       modoMaturidade: 'demanda_alvo',
       metaDemandaAlunos: 167,
       abreSemana: 6,
@@ -90,7 +92,7 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
   });
 
   it('matriz alunos × preço mantém exatidão mesmo quando equilíbrio ultrapassa a lotação', () => {
-    const caro = { ...PADROES_CORE_ONE, aluguelMensal: 85000 };
+    const caro = { ...PREMISSAS_REFERENCIA, aluguelMensal: 85000 };
     const resCaro = simularProjeto(caro);
     expect(resCaro.pontoEquilibrioAlunos).toBeGreaterThan(resCaro.capacidade.lotacaoMaximaAlunos);
 
@@ -103,14 +105,14 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
   });
 
   it('comparativo de modalidades, 3 cenários, liquidação e sensibilidade imóvel fecham sem discrepâncias', () => {
-    const res = simularProjeto();
-    const mods = compararModalidadesEquipamentos(PADROES_CORE_ONE);
+    const res = simularProjeto(PREMISSAS_REFERENCIA);
+    const mods = compararModalidadesEquipamentos(PREMISSAS_REFERENCIA);
     expect(mods).toHaveLength(3);
     expect(
       mods.find((m) => m.modelo === 'financiado')!.resultado.regime.retiradaTotalSociosMensal
     ).toBeCloseTo(res.regime.retiradaTotalSociosMensal, 6);
 
-    const cen = compararTresCenarios(PADROES_CORE_ONE);
+    const cen = compararTresCenarios(PREMISSAS_REFERENCIA);
     expect(cen.otimista.regime.retiradaTotalSociosMensal).toBeGreaterThan(
       cen.base.regime.retiradaTotalSociosMensal
     );
@@ -122,7 +124,7 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
     const ptMaduro = curvaAlunos.find((pt) => pt.alunos === Math.round(res.regime.alunosAtivos));
     expect(ptMaduro?.lucro).toBeCloseTo(res.regime.retiradaTotalSociosMensal, 2);
 
-    const curvaSalas = calcularCurvaOcupacaoSalas(PADROES_CORE_ONE);
+    const curvaSalas = calcularCurvaOcupacaoSalas(PREMISSAS_REFERENCIA);
     const pt30 = curvaSalas.find((pt) => pt.ocupacaoPct === 30)!;
     expect(pt30.lucroMensal).toBeCloseTo(res.regime.retiradaTotalSociosMensal, 2);
 
@@ -133,13 +135,13 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
       2
     );
 
-    const sens = calcularSensibilidadeImovel(PADROES_CORE_ONE);
+    const sens = calcularSensibilidadeImovel(PREMISSAS_REFERENCIA);
     expect(sens[0]!.lucroMensal).toBeCloseTo(res.regime.retiradaTotalSociosMensal, 2);
   });
 
   it('conciliação contábil pós-v2.3.0: luvas + pré-op (CPC 04), inadimplência, agregadores, VPL líquido e payback com empréstimo', () => {
     const baseAvista = {
-      ...PADROES_CORE_ONE,
+      ...PREMISSAS_REFERENCIA,
       luvas: 70000,
       luvasParcelas: 0,
       modeloEquipamentos: 'avista' as const,
@@ -163,17 +165,25 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
     );
 
     // Teste de agregadores (Wellhub/TotalPass) e alerta de cobertura técnica
-    const comAgreg = simularProjeto({ pctAlunosAgregadores: 20, repasseCheckinAgregador: 25 });
+    const comAgreg = simularProjeto({
+      ...PREMISSAS_REFERENCIA,
+      pctAlunosAgregadores: 20,
+      repasseCheckinAgregador: 25,
+    });
     expect(comAgreg.regime.receitaAgregadores).toBeGreaterThan(0);
 
-    const semEquipe = simularProjeto({ qtdResponsaveis: 1, qtdHoristasPico: 0 });
+    const semEquipe = simularProjeto({
+      ...PREMISSAS_REFERENCIA,
+      qtdResponsaveis: 1,
+      qtdHoristasPico: 0,
+    });
     expect(semEquipe.alertas.some((a) => /Equipe técnica não cobre/.test(a.titulo))).toBe(true);
 
     // Consistência VPL vs. ganho Renda Fixa hoje
     expect(res.vplProjeto).toBeCloseTo(res.rendaFixa.ganhoAcimaRendaFixaHoje, 0);
 
     // Payback dos sócios com empréstimo
-    const comEmp = simularProjeto({ ...PADROES_CORE_ONE, emprestimoValor: 150000 });
+    const comEmp = simularProjeto({ ...PREMISSAS_REFERENCIA, emprestimoValor: 150000 });
     expect(comEmp.paybackSociosAssinatura).not.toBeNull();
     const mRet = comEmp.paybackSociosAssinatura!;
     expect(comEmp.fluxoMensal[mRet - 1]!.caixaAcumuladoSocios).toBeGreaterThanOrEqual(0);
@@ -181,7 +191,8 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
 
     // Fechamento econômico completo com financiamento, outra renda PF e outrasDespesas > 0
     const misto = simularProjeto({
-      ...PADROES_CORE_ONE,
+      ...PREMISSAS_REFERENCIA,
+      ...PREMISSAS_REFERENCIA,
       modeloEquipamentos: 'financiado',
       sociosComOutraRendaPF: true,
       outrasDespesas: 1200,
@@ -192,21 +203,22 @@ describe('Auditoria Financeira Minuciosa v2.3.0 — Conferência Manual e Contá
     );
 
     // Cobertura integral de custos em gerarCenarioExtremo (-1 = pessimista sobe custos)
-    const cenMisto = compararTresCenarios({ ...PADROES_CORE_ONE, outrasDespesas: 1000 });
+    const cenMisto = compararTresCenarios({ ...PREMISSAS_REFERENCIA, outrasDespesas: 1000 });
     expect(cenMisto.pessimista.premissas.sistemaGestaoAcesso).toBeGreaterThan(
-      PADROES_CORE_ONE.sistemaGestaoAcesso
+      PREMISSAS_REFERENCIA.sistemaGestaoAcesso
     );
     expect(cenMisto.pessimista.premissas.contabilidadeMensal).toBeGreaterThan(
-      PADROES_CORE_ONE.contabilidadeMensal
+      PREMISSAS_REFERENCIA.contabilidadeMensal
     );
     expect(cenMisto.pessimista.premissas.seguroTaxasMensal).toBeGreaterThan(
-      PADROES_CORE_ONE.seguroTaxasMensal
+      PREMISSAS_REFERENCIA.seguroTaxasMensal
     );
     expect(cenMisto.pessimista.premissas.outrasDespesas).toBeGreaterThan(1000);
 
     // Coerência entre vplProjeto >= 0 e paybackDescontadoOperacao quando há saída/venda no mês H
     const comVenda = simularProjeto({
-      ...PADROES_CORE_ONE,
+      ...PREMISSAS_REFERENCIA,
+      ...PREMISSAS_REFERENCIA,
       aluguelMensal: 31000,
       multiploVendaNegocio: 3,
     });

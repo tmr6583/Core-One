@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { CampoSchema, OrigemBalizador } from '../../dados/tipos';
+import { ROTULO_ORIGEM } from '../formatadores';
 
 interface Props {
   campo: CampoSchema;
@@ -9,9 +10,9 @@ interface Props {
 }
 
 const BADGE_ORIGEM: Record<OrigemBalizador, { classe: string; texto: string }> = {
-  documento: { classe: 'badge-doc', texto: 'Documento Dados/' },
-  socios: { classe: 'badge-soc', texto: 'Sócios' },
-  pesquisa: { classe: 'badge-pesq', texto: 'Pesquisa RJ' },
+  documento: { classe: 'badge-doc', texto: ROTULO_ORIGEM.documento },
+  socios: { classe: 'badge-soc', texto: ROTULO_ORIGEM.socios },
+  pesquisa: { classe: 'badge-pesq', texto: ROTULO_ORIGEM.pesquisa },
 };
 
 function formatarNumeroEdicao(v: number): string {
@@ -42,9 +43,7 @@ export const CampoPremissaUI: React.FC<Props> = ({ campo, valor, valorPadrao, on
       return;
     }
     // Aceita vírgula decimal pt-BR ou ponto
-    const normalizado = limpo.includes(',')
-      ? limpo.replace(/\./g, '').replace(',', '.')
-      : limpo;
+    const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo;
     const parsed = Number(normalizado);
     if (!Number.isFinite(parsed)) {
       setTexto(formatarNumeroEdicao(Number(valor)));
@@ -87,9 +86,7 @@ export const CampoPremissaUI: React.FC<Props> = ({ campo, valor, valorPadrao, on
                 onChange={(e) => {
                   const v = e.target.value;
                   setTexto(v);
-                  const norm = v.includes(',')
-                    ? v.replace(/\./g, '').replace(',', '.')
-                    : v;
+                  const norm = v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v;
                   const n = Number(norm);
                   if (v.trim() !== '' && Number.isFinite(n)) {
                     const min = campo.min ?? 0;

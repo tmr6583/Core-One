@@ -5,13 +5,9 @@ import {
   lerArquivoCenarioJson,
   montarArquivoCenarioJson,
 } from '../Site/cenarios/persistencia';
-import { PADROES_CORE_ONE } from '../Site/dados/padroesCoreOne';
+import { PREMISSAS_REFERENCIA } from './fixtures/premissasReferencia';
 import { calcularPMT, calcularSaldoDevedorPrice } from '../Site/motor/capexFinanciamento';
-import {
-  aliquotaIrRegressivoMeses,
-  calcularTIRAnual,
-  calcularVPL,
-} from '../Site/motor/rendaFixa';
+import { aliquotaIrRegressivoMeses, calcularTIRAnual, calcularVPL } from '../Site/motor/rendaFixa';
 import { simularProjeto } from '../Site/motor';
 
 describe('Renda Fixa, Financiamentos, TIR e Persistência', () => {
@@ -42,6 +38,7 @@ describe('Renda Fixa, Financiamentos, TIR e Persistência', () => {
     expect(calcularSaldoDevedorPrice(100000, 0.02, 36, 0)).toBeCloseTo(100000, 2);
 
     const curto = simularProjeto({
+      ...PREMISSAS_REFERENCIA,
       modeloEquipamentos: 'financiado',
       financPrazoMeses: 48,
       horizonteMeses: 24,
@@ -49,6 +46,7 @@ describe('Renda Fixa, Financiamentos, TIR e Persistência', () => {
     expect(curto.dividasFinaisEmAberto).toBeGreaterThan(20000);
 
     const longo = simularProjeto({
+      ...PREMISSAS_REFERENCIA,
       modeloEquipamentos: 'financiado',
       financPrazoMeses: 24,
       horizonteMeses: 60,
@@ -60,12 +58,14 @@ describe('Renda Fixa, Financiamentos, TIR e Persistência', () => {
 
     // CDC bancário (taxa > 0) incide sobre o preço à vista; parcelamento sem juros (taxa = 0) usa preço a prazo
     const cdcComJuros = simularProjeto({
+      ...PREMISSAS_REFERENCIA,
       modeloEquipamentos: 'financiado',
       financTaxaMensal: 1.95,
       equipMusculacaoAvista: 74527.2,
       equipMusculacaoPrazo: 84690,
     });
     const parcSemJuros = simularProjeto({
+      ...PREMISSAS_REFERENCIA,
       modeloEquipamentos: 'financiado',
       financTaxaMensal: 0,
       equipMusculacaoAvista: 74527.2,
@@ -77,7 +77,12 @@ describe('Renda Fixa, Financiamentos, TIR e Persistência', () => {
   });
 
   it('codificação e decodificação de link compartilhável (#c=...) preserva overrides exatamente', () => {
-    const custom = { ...PADROES_CORE_ONE, aluguelMensal: 19500, numSalas: 6, proLaboreSocios: 12000 };
+    const custom = {
+      ...PREMISSAS_REFERENCIA,
+      aluguelMensal: 19500,
+      numSalas: 6,
+      proLaboreSocios: 12000,
+    };
     const codigo = codificarOverridesUrl(custom);
     expect(codigo.length).toBeGreaterThan(10);
     const restaurado = decodificarOverridesUrl(codigo);
@@ -86,7 +91,7 @@ describe('Renda Fixa, Financiamentos, TIR e Persistência', () => {
   });
 
   it('exportação e importação JSON valida e recusa arquivos corrompidos', () => {
-    const custom = { ...PADROES_CORE_ONE, numSalas: 0, preco2x: 410 };
+    const custom = { ...PREMISSAS_REFERENCIA, numSalas: 0, preco2x: 410 };
     const arq = montarArquivoCenarioJson('Sem Salas', custom);
     const lido = lerArquivoCenarioJson(JSON.parse(JSON.stringify(arq)));
     expect(lido.nome).toBe('Sem Salas');

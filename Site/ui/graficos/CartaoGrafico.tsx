@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 
 export interface GuiaLeituraGrafico {
@@ -10,6 +10,8 @@ export interface GuiaLeituraGrafico {
 interface Props {
   titulo: string;
   subtitulo: string;
+  /** Resumo curto lido por leitores de tela junto ao título (padrão: subtítulo). */
+  resumo?: string;
   guia: GuiaLeituraGrafico;
   acaoExtra?: React.ReactNode;
   children: React.ReactNode;
@@ -18,11 +20,13 @@ interface Props {
 export const CartaoGrafico: React.FC<Props> = ({
   titulo,
   subtitulo,
+  resumo,
   guia,
   acaoExtra,
   children,
 }) => {
   const [abertoToque, setAbertoToque] = useState(false);
+  const idPopover = useId();
 
   return (
     <div className="card">
@@ -38,17 +42,18 @@ export const CartaoGrafico: React.FC<Props> = ({
             className={`info-wrap no-print${abertoToque ? ' aberto' : ''}`}
             onMouseLeave={() => setAbertoToque(false)}
           >
+            {/* Nome acessível começa pelo texto visível ("Como ler") — WCAG 2.5.3 */}
             <button
               type="button"
               className="info-btn"
-              aria-label={`Como ler: ${titulo}`}
               aria-expanded={abertoToque}
+              aria-controls={idPopover}
               onClick={() => setAbertoToque((v) => !v)}
             >
               <HelpCircle size={14} />
               <span>Como ler</span>
             </button>
-            <div className="info-popover" role="tooltip">
+            <div id={idPopover} className="info-popover">
               <div className="info-popover-sec">
                 <strong>O que responde</strong>
                 <span>{guia.responde}</span>
@@ -66,7 +71,9 @@ export const CartaoGrafico: React.FC<Props> = ({
         </div>
       </div>
 
-      {children}
+      <div role="figure" aria-label={`${titulo}. ${resumo ?? subtitulo}`} style={{ minWidth: 0 }}>
+        {children}
+      </div>
 
       {/* Leitura guiada impressa junto ao gráfico (somente PDF) */}
       <div className="print-only rel-guia">

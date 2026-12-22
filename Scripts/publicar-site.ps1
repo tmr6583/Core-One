@@ -1,4 +1,4 @@
-﻿# Compila, testa e publica no GitHub Pages o código do simulador e o build (dist/) da Core One.
+# Compila, testa e publica no GitHub Pages o código do simulador e o build (dist/) da Core One.
 # Repositório público único: tmr6583/Core-One (somente código do simulador + site; documentos internos permanecem apenas locais).
 # Trava de segurança: aborta se detectar documentos privados (Dados/, OLD/, Contexto.md, PDF, DOCX, MD) ou nomes de autoria da planta,
 # tanto no build (dist/) quanto no código copiado para o repositório público.
@@ -43,16 +43,17 @@ try {
     $tmp = Join-Path $env:TEMP ("core-one-site-" + [guid]::NewGuid().ToString("N"))
     gh repo clone $repoPublico $tmp -- --quiet
     try {
-        # Remove só o que é gerado ou copiado do código; README.md e .git permanecem
-        $remover = @("index.html", "assets", "Logo.jpg", "og-core-one.jpg", ".nojekyll", "Site", "Testes", "package.json", "package-lock.json", "tsconfig.json", "vite.config.ts", "vitest.config.ts")
-        foreach ($item in $remover) {
-            $caminho = Join-Path $tmp $item
-            if (Test-Path $caminho) { Remove-Item -Recurse -Force $caminho }
-        }
+        # Limpa tudo o que veio de publicações anteriores (inclusive arquivos de builds antigos soltos na raiz).
+        # Só permanecem .git e .gitignore; README.md e Scripts/ são copiados de novo a partir do projeto local.
+        $manter = @(".git", ".gitignore")
+        Get-ChildItem -Path $tmp -Force | Where-Object { $manter -notcontains $_.Name } |
+            ForEach-Object { Remove-Item -Recurse -Force $_.FullName }
 
         Write-Host "3/4 Copiando código e build..."
-        foreach ($item in @("Site", "Testes", "package.json", "package-lock.json", "tsconfig.json", "vite.config.ts", "vitest.config.ts")) {
-            Copy-Item -Path (Join-Path $raiz $item) -Destination $tmp -Recurse -Force
+        $codigo = @("README.md", "Scripts", "Site", "Testes", "public", ".github", "package.json", "package-lock.json", "tsconfig.json", "vite.config.ts", "vitest.config.ts", "eslint.config.js", ".prettierrc.json", ".prettierignore", ".nvmrc", ".editorconfig")
+        foreach ($item in $codigo) {
+            $origem = Join-Path $raiz $item
+            if (Test-Path $origem) { Copy-Item -Path $origem -Destination $tmp -Recurse -Force }
         }
         Copy-Item -Path (Join-Path $distDir "*") -Destination $tmp -Recurse -Force
         Copy-Item -Path (Join-Path $distDir ".nojekyll") -Destination $tmp -Force
