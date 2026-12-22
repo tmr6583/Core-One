@@ -7,6 +7,8 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      // Build publicado na raiz da main (GitHub Pages)
+      'assets/**',
       'node_modules/**',
       'OLD/**',
       'Dados/**',
