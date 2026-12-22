@@ -58,7 +58,7 @@ describe('Consistência das contas (revisão final)', () => {
     const variaveis = r.custoVariavelStudio + r.sublocacao.comissaoPlataforma + r.sublocacao.custoVariavelTotal;
     const cascata =
       r.receitaBrutaTotal - impostos - r.custoImovelTotal - r.custoEquipeSemProLabore -
-      (r.custoOutrasDespesas + variaveis) - r.custoEquipMensal;
+      (r.custoOutrasDespesas + variaveis) - r.custoEquipMensal - r.custoEmprestimoMensal;
     expect(cascata).toBeCloseTo(r.retiradaTotalSociosMensal, 6);
   });
 
@@ -119,15 +119,18 @@ describe('Consistência das contas (revisão final)', () => {
     expect(linhas[pbs - 2]!.caixaAcumuladoSocios).toBeLessThan(0);
   });
 
-  it('TIR zera o VPL e o VPL a 20% a.a. confere', () => {
-    const fluxos = [-res.capex.capexImediatoAbertura, ...res.fluxoMensal.map((l) => l.resultadoProjeto)];
+  it('TIR zera o VPL e o VPL a 20% a.a. (visão sócios) confere', () => {
+    const fluxosProj = [-res.capex.capexImediatoAbertura, ...res.fluxoMensal.map((l) => l.resultadoProjeto)];
+    const fluxosSoc = [-res.capex.capexImediatoAbertura + p.emprestimoValor, ...res.fluxoMensal.map((l) => l.resultadoSocios)];
     // sem venda, caução ou dívida em aberto no padrão, o fluxo final não muda
     expect(res.valorVendaFinal + res.capex.caucaoValor + res.dividasFinaisEmAberto).toBe(0);
     const im = Math.pow(1.2, 1 / 12) - 1;
-    const vpl = fluxos.reduce((a, f, i) => a + f / Math.pow(1 + im, i), 0);
-    expect(res.vplRiscoEmpreendedor).toBeCloseTo(vpl, 4);
+    const vpl20Soc = fluxosSoc.reduce((a, f, i) => a + f / Math.pow(1 + im, i), 0);
+    expect(res.vplRiscoEmpreendedor).toBeCloseTo(vpl20Soc, 4);
     expect(res.tirAnualProjeto).not.toBeNull();
-    expect(Math.abs(calcularVPL(fluxos, res.tirAnualProjeto! * 100))).toBeLessThan(1);
+    expect(Math.abs(calcularVPL(fluxosProj, res.tirAnualProjeto! * 100))).toBeLessThan(1);
+    expect(res.tirAnualSocios).not.toBeNull();
+    expect(Math.abs(calcularVPL(fluxosSoc, res.tirAnualSocios! * 100))).toBeLessThan(1);
   });
 
   it('motor mensal reconcilia com o regime maduro (sem reajustes, rampa ou carência)', () => {
@@ -180,7 +183,7 @@ describe('Consistência das contas (revisão final)', () => {
         g.impostoStudio + g.taxaCartaoStudio + g.sublocacao.impostoSalas + g.sublocacao.taxaCartaoSalas + g.encargosProLaboreMensal;
       const variaveis = g.custoVariavelStudio + g.sublocacao.comissaoPlataforma + g.sublocacao.custoVariavelTotal;
       expect(
-        g.receitaBrutaTotal - impostos - g.custoImovelTotal - g.custoEquipeSemProLabore - (g.custoOutrasDespesas + variaveis) - g.custoEquipMensal
+        g.receitaBrutaTotal - impostos - g.custoImovelTotal - g.custoEquipeSemProLabore - (g.custoOutrasDespesas + variaveis) - g.custoEquipMensal - g.custoEmprestimoMensal
       ).toBeCloseTo(g.retiradaTotalSociosMensal, 6);
       expect(s.balancoUnidades.unidades[2]!.resultado).toBeCloseTo(g.retiradaTotalSociosMensal, 6);
       let cum = -s.capex.capexImediatoAbertura + s.premissas.emprestimoValor;

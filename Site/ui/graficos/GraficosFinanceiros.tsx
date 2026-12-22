@@ -165,7 +165,7 @@ export const GraficoEntradasSaidas: React.FC<{ res: ResultadoCompleto; animar?: 
   const dados = res.fluxoMensal.map((r) => ({
     mes: r.mesContrato,
     receita: r.receitaTotal,
-    custos: r.custosTotaisComImpostos,
+    custos: r.custosTotaisComImpostos + r.parcelaEmprestimo,
   }));
 
   return (
@@ -253,6 +253,9 @@ export const GraficoCascataDRE: React.FC<{ res: ResultadoCompleto; animar?: bool
     { nome: 'Outras Desp.', valor: -(r.custoOutrasDespesas + variaveis), cor: CORES.ambar },
     ...(r.custoEquipMensal > 0
       ? [{ nome: 'Parcela Equip.', valor: -r.custoEquipMensal, cor: CORES.roxo }]
+      : []),
+    ...(r.custoEmprestimoMensal > 0
+      ? [{ nome: 'Empréstimo', valor: -r.custoEmprestimoMensal, cor: CORES.roxo }]
       : []),
     {
       nome: 'Retirada sócios',
@@ -817,14 +820,14 @@ export const GraficoCustosFixos: React.FC<{ res: ResultadoCompleto; animar?: boo
     imovel: l.custoFixoImovel,
     equipe: l.custoFixoEquipe,
     outras: l.custoFixoOutras,
-    parcelas: l.parcelaEquipamentos + l.vrgLeasing + l.parcelaLuvas,
+    parcelas: l.parcelaEquipamentos + l.vrgLeasing + l.parcelaLuvas + l.parcelaEmprestimo,
   }));
   const temParcelas = dados.some((d) => d.parcelas > 0.5);
   const series: { chave: 'imovel' | 'equipe' | 'outras' | 'parcelas'; nome: string }[] = [
     { chave: 'imovel', nome: 'Imóvel (aluguel + condomínio/IPTU)' },
     { chave: 'equipe', nome: 'Equipe (sem pró-labore)' },
     { chave: 'outras', nome: 'Outras despesas + reposição' },
-    ...(temParcelas ? [{ chave: 'parcelas' as const, nome: 'Parcelas (equipamentos/luvas)' }] : []),
+    ...(temParcelas ? [{ chave: 'parcelas' as const, nome: 'Parcelas (equip./emprést./luvas)' }] : []),
   ];
   const mesAbertura = Math.max(0, Math.round(res.premissas.mesesObra)) + 1;
 

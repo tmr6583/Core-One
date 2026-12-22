@@ -19,13 +19,18 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
       ? (regime.alunosAtivos / capacidade.lotacaoMaximaAlunos) * 100
       : p.pctOcupacaoMadura;
 
-  const parcelaEmpMadura =
-    p.emprestimoValor > 0
-      ? (resultado.fluxoMensal.find((l) => l.mesContrato === regime.mesReferenciaMaduro)?.parcelaEmprestimo ?? 0)
-      : 0;
-  const parcelaEquip = capex.parcelaEquipMensal;
-  const parcelaLuvas = capex.parcelaLuvasMensal;
-  const totalParcelasAtuais = parcelaEmpMadura + parcelaEquip + parcelaLuvas;
+  const linhaMadura = resultado.fluxoMensal.find((l) => l.mesContrato === regime.mesReferenciaMaduro);
+  const parcelaEmpMadura = regime.custoEmprestimoMensal;
+  const parcelaEquip = regime.custoEquipMensal;
+  const parcelaLuvasMadura = linhaMadura?.parcelaLuvas ?? 0;
+  const totalParcelasMaduro = parcelaEmpMadura + parcelaEquip + parcelaLuvasMadura;
+  const picoParcelasLinha = resultado.fluxoMensal.reduce(
+    (best, l) => {
+      const soma = l.parcelaEquipamentos + l.parcelaEmprestimo + l.parcelaLuvas;
+      return soma > best.soma ? { soma, mes: l.mesContrato } : best;
+    },
+    { soma: 0, mes: 0 }
+  );
   const folhaCltElegivel = Math.max(0, regime.folhaElegivelFatorR - regime.proLaboreAplicado);
   const lucroBrutoReceita = regime.receitaBrutaTotal;
   const totalRecebidoSocios = rendaFixa.totalAportadoSocios + resultado.caixaFinalLiquidoSocios;
@@ -72,7 +77,7 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
           <span className="kpi-hint">
             Margem {pct(regime.margemRetiradaSociosPct)} · {num(Math.round(regime.alunosAtivos))} alunos
             {regime.proLaboreAplicado > 0
-              ? ` (PJ ${brl(regime.resultadoCaixaMensal)} + pró-labore líq. ${brl(regime.proLaboreAplicado - regime.encargosProLaboreMensal)})`
+              ? ` (PJ ${brl(regime.resultadoCaixaMensal)} + pró-labore total ${brl(regime.proLaboreAplicado)}, líq. ${brl(regime.proLaboreAplicado - regime.encargosProLaboreMensal)})`
               : ''}
             {regime.resultadoCaixaPosQuitacao !== null
               ? ` · pós-quitação: ${brl(regime.resultadoCaixaPosQuitacao)}`
@@ -218,14 +223,14 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-label">Parcelas Mensais (Dívida / Leasing)</span>
+          <span className="kpi-label">Parcelas Mensais (Maturidade)</span>
           <span className="kpi-valor tabular">
-            {brl(totalParcelasAtuais)}
+            {brl(totalParcelasMaduro)}
             <span style={{ fontSize: '0.55em', fontWeight: 500, color: 'var(--muted)' }}>/mês</span>
           </span>
           <span className="kpi-hint">
-            {totalParcelasAtuais > 0
-              ? `Equip. ${brl(parcelaEquip)} (${p.modeloEquipamentos === 'leasing' ? p.leasingPrazoMeses : p.financPrazoMeses}x) · Emprést. ${brl(parcelaEmpMadura)} (${p.emprestimoPrazoMeses}x) · Luvas ${brl(parcelaLuvas)} (${p.luvasParcelas}x).`
+            {totalParcelasMaduro > 0 || picoParcelasLinha.soma > 0
+              ? `Equip. ${brl(parcelaEquip)} (${p.modeloEquipamentos === 'leasing' ? p.leasingPrazoMeses : p.financPrazoMeses}x) · Emprést. ${brl(parcelaEmpMadura)} (${p.emprestimoPrazoMeses}x)${capex.parcelaLuvasMensal > 0 ? ` · Luvas ${brl(capex.parcelaLuvasMensal)} (${p.luvasParcelas}x)` : ''}.${picoParcelasLinha.soma > totalParcelasMaduro + 1 ? ` Pico inicial: ${brl(picoParcelasLinha.soma)}/mês (M${picoParcelasLinha.mes}).` : ''}`
               : 'Sem parcelas ativas (aquisição 100% à vista).'}
           </span>
           <span className="kpi-hint">
@@ -261,7 +266,11 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
           </span>
           <span className="kpi-hint">
             Anexo {regime.anexoSimples} ({pct(regime.aliquotaSimplesEfetiva)}) · CLT elegível{' '}
-            {brl(folhaCltElegivel)} + pró-labore {brl(regime.proLaboreAplicado)} (meta ≥ 28%).
+            {brl(folhaCltElegivel)} + <strong>pró-labore total {brl(regime.proLaboreAplicado)}</strong>
+            {regime.proLaboreAplicado > 0
+              ? ` (INSS/IR ${brl(regime.encargosProLaboreMensal)})`
+              : ''}{' '}
+            (meta ≥ 28%).
           </span>
           <span className="kpi-hint">
             <strong>Premissa:</strong> {baseCenario}.
@@ -285,6 +294,11 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
           Aluguel: <strong style={{ color: 'var(--text)' }}>{brl2(resultado.aluguelPorM2)}/m²</strong> ·{' '}
           Simples: <strong>Anexo {regime.anexoSimples}</strong> ({pct(regime.aliquotaSimplesEfetiva)}) ·{' '}
           Fator R: <strong>{pct(regime.fatorR)}</strong>
+          {regime.proLaboreAplicado > 0 && (
+            <>
+              {' · '}Pró-labore total: <strong style={{ color: 'var(--text)' }}>{brl(regime.proLaboreAplicado)}/mês</strong>
+            </>
+          )}
         </span>
       </div>
 

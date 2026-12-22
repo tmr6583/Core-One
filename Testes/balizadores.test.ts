@@ -76,11 +76,14 @@ describe('Balizadores oficiais v2.3.0 (Dados/ + Pesquisa RJ 2026)', () => {
     expect(res.capex.capexImediatoAbertura).toBeCloseTo(244131.8, 2);
   });
 
-  it('equipe CLT calibrada soma R$ 17.400, outras despesas somam R$ 9.300 e OPEX (c/ parcela CDC) soma R$ 46.734,11', () => {
+  it('equipe CLT calibrada soma R$ 17.400, outras despesas somam R$ 9.300 e OPEX (c/ CDC + empréstimo) soma R$ 50.787,86', () => {
     const res = simularProjeto();
     expect(res.regime.custoEquipeSemProLabore).toBe(17400);
     expect(res.regime.custoOutrasDespesas).toBe(9300);
-    expect(res.regime.opexFixoMensal).toBeCloseTo(43550 + res.capex.parcelaEquipMensal, 2);
+    expect(res.regime.opexFixoMensal).toBeCloseTo(
+      43550 + res.regime.custoEquipMensal + res.regime.custoEmprestimoMensal,
+      2
+    );
   });
 
   it('todos os campos possuem schema válido e os padrões estão dentro dos limites', () => {
