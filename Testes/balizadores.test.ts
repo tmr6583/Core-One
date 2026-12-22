@@ -18,12 +18,15 @@ describe('Balizadores oficiais v2.3.0 (Dados/ + Pesquisa RJ 2026)', () => {
     expect(PADROES_CORE_ONE.contingenciaObraPct).toBe(15);
   });
 
-  it('bate exatamente com o Orçamento MoveX Nº 996 (18/11/2026) e financiamento 48x a 1,50% a.m.', () => {
-    expect(PADROES_CORE_ONE.equipMusculacaoAvista).toBeCloseTo(74527.2, 2);
-    expect(PADROES_CORE_ONE.equipMusculacaoPrazo).toBe(84690);
+  it('equipamentos padrão (95k/22k/30k) financiados em 6x a 1,50% a.m. com 30% de entrada', () => {
+    expect(PADROES_CORE_ONE.equipMusculacaoAvista).toBe(95000);
+    expect(PADROES_CORE_ONE.equipMusculacaoPrazo).toBe(95000);
+    expect(PADROES_CORE_ONE.equipPilates).toBe(22000);
+    expect(PADROES_CORE_ONE.equipCardioPesos).toBe(30000);
     expect(PADROES_CORE_ONE.modeloEquipamentos).toBe('financiado');
+    expect(PADROES_CORE_ONE.financEntradaPct).toBe(30);
     expect(PADROES_CORE_ONE.financTaxaMensal).toBe(1.5);
-    expect(PADROES_CORE_ONE.financPrazoMeses).toBe(48);
+    expect(PADROES_CORE_ONE.financPrazoMeses).toBe(6);
   });
 
   it('reflete as regras confirmadas pelos sócios (luvas 50k = 50% + 5x 5k, carência 2m, sem caução e planos R$ 380–500)', () => {
@@ -50,7 +53,7 @@ describe('Balizadores oficiais v2.3.0 (Dados/ + Pesquisa RJ 2026)', () => {
     expect(PADROES_CORE_ONE.taxaDescontoRiscoAnual).toBe(20);
   });
 
-  it('CAPEX complementar soma R$ 110.000 e abertura total soma R$ 244.131,80 (c/ obra +15%, CDC 25% e luvas 50% entrada)', () => {
+  it('CAPEX complementar soma R$ 92.000 e abertura total soma R$ 252.100 (c/ obra +15%, CDC 30% e luvas 50% entrada)', () => {
     const somaComplementar =
       PADROES_CORE_ONE.equipPilates +
       PADROES_CORE_ONE.equipCardioPesos +
@@ -58,7 +61,7 @@ describe('Balizadores oficiais v2.3.0 (Dados/ + Pesquisa RJ 2026)', () => {
       PADROES_CORE_ONE.equipMobiliarioMacas +
       PADROES_CORE_ONE.equipTiAcesso +
       PADROES_CORE_ONE.freteLicencas;
-    expect(somaComplementar).toBe(110000);
+    expect(somaComplementar).toBe(92000);
 
     const somaOtimista = Object.values(PRESETS_CAPEX_COMPLEMENTAR.otimista.valores).reduce(
       (a, b) => a + (b as number),
@@ -72,11 +75,11 @@ describe('Balizadores oficiais v2.3.0 (Dados/ + Pesquisa RJ 2026)', () => {
     expect(somaPessimista).toBe(152800);
 
     const res = simularProjeto();
-    // Obra 138.000 + entrada CDC/infra 66.131,80 + frete/lic 10.000 + pré-op 5.000 + entrada luvas 25.000 = 244.131,80
-    expect(res.capex.capexImediatoAbertura).toBeCloseTo(244131.8, 2);
+    // Obra 138.000 + entrada CDC/infra 74.100 + frete/lic 10.000 + pré-op 5.000 + entrada luvas 25.000 = 252.100
+    expect(res.capex.capexImediatoAbertura).toBeCloseTo(252100, 2);
   });
 
-  it('equipe CLT calibrada soma R$ 17.400, outras despesas somam R$ 9.300 e OPEX (c/ CDC + empréstimo) soma R$ 50.787,86', () => {
+  it('equipe CLT calibrada soma R$ 17.400, outras despesas somam R$ 9.300 e OPEX maduro (empréstimo ativo, CDC já quitado) soma R$ 47.603,75', () => {
     const res = simularProjeto();
     expect(res.regime.custoEquipeSemProLabore).toBe(17400);
     expect(res.regime.custoOutrasDespesas).toBe(9300);
