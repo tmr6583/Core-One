@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PADROES_CORE_ONE } from '../Site/dados/padroesCoreOne';
+import { PREMISSAS_REFERENCIA } from './fixtures/premissasReferencia';
 import { simularProjeto } from '../Site/motor';
 import { calcularVPL } from '../Site/motor/rendaFixa';
 import {
@@ -13,7 +13,7 @@ import {
  * (identidades contábeis), e não apenas valores fixos.
  */
 describe('Consistência das contas (revisão final)', () => {
-  const res = simularProjeto();
+  const res = simularProjeto(PREMISSAS_REFERENCIA);
   const p = res.premissas;
   const r = res.regime;
 
@@ -32,33 +32,54 @@ describe('Consistência das contas (revisão final)', () => {
 
   it('capacidade: grade, vagas, física e prática', () => {
     const c = res.capacidade;
-    const horas = (p.fechaSemana - p.abreSemana) * p.diasUteisMes + (p.fechaSabado - p.abreSabado) * p.sabadosMes;
+    const horas =
+      (p.fechaSemana - p.abreSemana) * p.diasUteisMes +
+      (p.fechaSabado - p.abreSabado) * p.sabadosMes;
     expect(c.horasAbertasMes).toBe(horas);
     expect(c.vagasBrutasMes).toBe(horas * p.alunosSimultaneos);
     const freq = (p.mix2xPct * 2 + p.mix3xPct * 3 + p.mix5xPct * p.freqPlano5x) / 100;
     const aulasReais = freq * (52 / 12) * (1 - p.taxaFaltasPct / 100);
     expect(c.lotacaoFisicaAlunos).toBe(Math.floor(c.vagasBrutasMes / aulasReais));
-    expect(c.lotacaoMaximaAlunos).toBe(Math.floor(c.lotacaoFisicaAlunos * p.aproveitamentoGradePct / 100));
+    expect(c.lotacaoMaximaAlunos).toBe(
+      Math.floor((c.lotacaoFisicaAlunos * p.aproveitamentoGradePct) / 100)
+    );
     const ticket = (p.mix2xPct * p.preco2x + p.mix3xPct * p.preco3x + p.mix5xPct * p.preco5x) / 100;
     expect(c.ticketMedioBruto).toBeCloseTo(ticket, 9);
     expect(c.ticketMedioLiquido).toBeCloseTo(ticket * (1 - p.inadimplenciaPct / 100), 9);
   });
 
   it('regime maduro: receita das salas e do estúdio recalculadas', () => {
-    const horasSalas = (p.fechaSalasSemana - p.abreSalasSemana) * p.diasUteisMes +
+    const horasSalas =
+      (p.fechaSalasSemana - p.abreSalasSemana) * p.diasUteisMes +
       (p.fechaSalasSabado - p.abreSalasSabado) * p.sabadosMes;
-    expect(r.sublocacao.receitaBrutaTotal).toBeCloseTo(p.numSalas * horasSalas * (p.ocupacaoSalasPct / 100) * p.precoHoraSala, 6);
+    expect(r.sublocacao.receitaBrutaTotal).toBeCloseTo(
+      p.numSalas * horasSalas * (p.ocupacaoSalasPct / 100) * p.precoHoraSala,
+      6
+    );
     expect(r.receitaBrutaStudio).toBeCloseTo(r.alunosAtivos * res.capacidade.ticketMedioLiquido, 6);
-    expect(r.receitaBrutaTotal).toBeCloseTo(r.receitaBrutaStudio + r.sublocacao.receitaBrutaTotal, 6);
+    expect(r.receitaBrutaTotal).toBeCloseTo(
+      r.receitaBrutaStudio + r.sublocacao.receitaBrutaTotal,
+      6
+    );
   });
 
   it('retirada dos sócios = cascata do gráfico "Para onde vai cada real"', () => {
     const impostos =
-      r.impostoStudio + r.taxaCartaoStudio + r.sublocacao.impostoSalas + r.sublocacao.taxaCartaoSalas + r.encargosProLaboreMensal;
-    const variaveis = r.custoVariavelStudio + r.sublocacao.comissaoPlataforma + r.sublocacao.custoVariavelTotal;
+      r.impostoStudio +
+      r.taxaCartaoStudio +
+      r.sublocacao.impostoSalas +
+      r.sublocacao.taxaCartaoSalas +
+      r.encargosProLaboreMensal;
+    const variaveis =
+      r.custoVariavelStudio + r.sublocacao.comissaoPlataforma + r.sublocacao.custoVariavelTotal;
     const cascata =
-      r.receitaBrutaTotal - impostos - r.custoImovelTotal - r.custoEquipeSemProLabore -
-      (r.custoOutrasDespesas + variaveis) - r.custoEquipMensal - r.custoEmprestimoMensal;
+      r.receitaBrutaTotal -
+      impostos -
+      r.custoImovelTotal -
+      r.custoEquipeSemProLabore -
+      (r.custoOutrasDespesas + variaveis) -
+      r.custoEquipMensal -
+      r.custoEmprestimoMensal;
     expect(cascata).toBeCloseTo(r.retiradaTotalSociosMensal, 6);
   });
 
@@ -82,7 +103,12 @@ describe('Consistência das contas (revisão final)', () => {
     let min = cumSoc;
     for (const l of res.fluxoMensal) {
       const custos =
-        l.impostosETaxas + l.aluguelPago + l.custosOperacionais + l.parcelaEquipamentos + l.vrgLeasing + l.parcelaLuvas;
+        l.impostosETaxas +
+        l.aluguelPago +
+        l.custosOperacionais +
+        l.parcelaEquipamentos +
+        l.vrgLeasing +
+        l.parcelaLuvas;
       expect(l.custosTotaisComImpostos).toBeCloseTo(custos, 6);
       expect(l.receitaTotal).toBeCloseTo(l.receitaStudio + l.receitaSalas, 6);
       expect(l.resultadoProjeto).toBeCloseTo(l.receitaTotal - l.custosTotaisComImpostos, 6);
@@ -120,8 +146,14 @@ describe('Consistência das contas (revisão final)', () => {
   });
 
   it('TIR zera o VPL e o VPL a 20% a.a. (visão sócios) confere', () => {
-    const fluxosProj = [-res.capex.capexImediatoAbertura, ...res.fluxoMensal.map((l) => l.resultadoProjeto)];
-    const fluxosSoc = [-res.capex.capexImediatoAbertura + p.emprestimoValor, ...res.fluxoMensal.map((l) => l.resultadoSocios)];
+    const fluxosProj = [
+      -res.capex.capexImediatoAbertura,
+      ...res.fluxoMensal.map((l) => l.resultadoProjeto),
+    ];
+    const fluxosSoc = [
+      -res.capex.capexImediatoAbertura + p.emprestimoValor,
+      ...res.fluxoMensal.map((l) => l.resultadoSocios),
+    ];
     // sem venda, caução ou dívida em aberto no padrão, o fluxo final não muda
     expect(res.valorVendaFinal + res.capex.caucaoValor + res.dividasFinaisEmAberto).toBe(0);
     const im = Math.pow(1.2, 1 / 12) - 1;
@@ -135,7 +167,8 @@ describe('Consistência das contas (revisão final)', () => {
 
   it('motor mensal reconcilia com o regime maduro (sem reajustes, rampa ou carência)', () => {
     const s = simularProjeto({
-      ...PADROES_CORE_ONE,
+      ...PREMISSAS_REFERENCIA,
+      ...PREMISSAS_REFERENCIA,
       mesesObra: 0,
       carenciaAluguelMeses: 0,
       mesesRampa: 0,
@@ -157,9 +190,13 @@ describe('Consistência das contas (revisão final)', () => {
   });
 
   it('cenários: pessimista ≤ base ≤ otimista; curva de lucro cresce com alunos', () => {
-    const c = compararTresCenarios(PADROES_CORE_ONE);
-    expect(c.pessimista.regime.retiradaTotalSociosMensal).toBeLessThan(c.base.regime.retiradaTotalSociosMensal);
-    expect(c.otimista.regime.retiradaTotalSociosMensal).toBeGreaterThan(c.base.regime.retiradaTotalSociosMensal);
+    const c = compararTresCenarios(PREMISSAS_REFERENCIA);
+    expect(c.pessimista.regime.retiradaTotalSociosMensal).toBeLessThan(
+      c.base.regime.retiradaTotalSociosMensal
+    );
+    expect(c.otimista.regime.retiradaTotalSociosMensal).toBeGreaterThan(
+      c.base.regime.retiradaTotalSociosMensal
+    );
     const curva = calcularCurvaLucroPorAlunos(res);
     for (let i = 1; i < curva.length; i++) {
       expect(curva[i]!.lucro).toBeGreaterThanOrEqual(curva[i - 1]!.lucro - 1e-6);
@@ -171,20 +208,52 @@ describe('Consistência das contas (revisão final)', () => {
   });
 
   it('identidades valem também com financiamento, leasing, empréstimo e custos variáveis', () => {
-    const variantes: Array<Partial<typeof PADROES_CORE_ONE>> = [
-      { modeloEquipamentos: 'financiado', emprestimoValor: 100000, custoVariavelAluno: 15, cacAluno: 80 },
-      { modeloEquipamentos: 'leasing', comissaoPlataformaSalasPct: 10, custoVariavelHoraSala: 5, caucaoMeses: 3 },
-      { modoCrescimento: 'captacao', pctAlunosAgregadores: 20, taxaMatricula: 100, multiploVendaNegocio: 2 },
-      { luvasParcelas: 12, luvasEntradaPct: 20, luvasTaxaMensal: 1.5, luvasInicioParcelas: 'abertura', emprestimoValor: 50000 },
+    const variantes: Array<Partial<typeof PREMISSAS_REFERENCIA>> = [
+      {
+        modeloEquipamentos: 'financiado',
+        emprestimoValor: 100000,
+        custoVariavelAluno: 15,
+        cacAluno: 80,
+      },
+      {
+        modeloEquipamentos: 'leasing',
+        comissaoPlataformaSalasPct: 10,
+        custoVariavelHoraSala: 5,
+        caucaoMeses: 3,
+      },
+      {
+        modoCrescimento: 'captacao',
+        pctAlunosAgregadores: 20,
+        taxaMatricula: 100,
+        multiploVendaNegocio: 2,
+      },
+      {
+        luvasParcelas: 12,
+        luvasEntradaPct: 20,
+        luvasTaxaMensal: 1.5,
+        luvasInicioParcelas: 'abertura',
+        emprestimoValor: 50000,
+      },
     ];
     for (const v of variantes) {
-      const s = simularProjeto({ ...PADROES_CORE_ONE, ...v });
+      const s = simularProjeto({ ...PREMISSAS_REFERENCIA, ...v });
       const g = s.regime;
       const impostos =
-        g.impostoStudio + g.taxaCartaoStudio + g.sublocacao.impostoSalas + g.sublocacao.taxaCartaoSalas + g.encargosProLaboreMensal;
-      const variaveis = g.custoVariavelStudio + g.sublocacao.comissaoPlataforma + g.sublocacao.custoVariavelTotal;
+        g.impostoStudio +
+        g.taxaCartaoStudio +
+        g.sublocacao.impostoSalas +
+        g.sublocacao.taxaCartaoSalas +
+        g.encargosProLaboreMensal;
+      const variaveis =
+        g.custoVariavelStudio + g.sublocacao.comissaoPlataforma + g.sublocacao.custoVariavelTotal;
       expect(
-        g.receitaBrutaTotal - impostos - g.custoImovelTotal - g.custoEquipeSemProLabore - (g.custoOutrasDespesas + variaveis) - g.custoEquipMensal - g.custoEmprestimoMensal
+        g.receitaBrutaTotal -
+          impostos -
+          g.custoImovelTotal -
+          g.custoEquipeSemProLabore -
+          (g.custoOutrasDespesas + variaveis) -
+          g.custoEquipMensal -
+          g.custoEmprestimoMensal
       ).toBeCloseTo(g.retiradaTotalSociosMensal, 6);
       expect(s.balancoUnidades.unidades[2]!.resultado).toBeCloseTo(g.retiradaTotalSociosMensal, 6);
       let cum = -s.capex.capexImediatoAbertura + s.premissas.emprestimoValor;
@@ -200,7 +269,11 @@ describe('Consistência das contas (revisão final)', () => {
   it('liquidação: resultado se fechar = caixa + revenda + caução − multa − dívidas', () => {
     for (const pt of calcularCurvaLiquidacao(res)) {
       expect(pt.resultadoSeFechar).toBeCloseTo(
-        pt.caixaAcumulado + pt.revendaEquipamentos + pt.caucaoDevolvida - pt.multaContrato - pt.dividasEmAberto,
+        pt.caixaAcumulado +
+          pt.revendaEquipamentos +
+          pt.caucaoDevolvida -
+          pt.multaContrato -
+          pt.dividasEmAberto,
         6
       );
       expect(pt.caixaAcumulado).toBeCloseTo(res.fluxoMensal[pt.mes - 1]!.caixaAcumuladoSocios, 6);

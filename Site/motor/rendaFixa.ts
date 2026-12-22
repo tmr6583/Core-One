@@ -136,8 +136,10 @@ export function calcularComparativoRendaFixa(
     somaLucroBrutoRF > 0 ? somaIrPonderado / somaLucroBrutoRF : irHorizonte;
 
   const ganhoAcimaRendaFixaFinal = patrimonioFinalNegocio - patrimonioFinalRendaFixa;
-  const ganhoAcimaRendaFixaHoje =
-    fluxoSocios.reduce((acc, f, i) => acc + f / Math.pow(1 + imLiq, i), 0);
+  const ganhoAcimaRendaFixaHoje = fluxoSocios.reduce(
+    (acc, f, i) => acc + f / Math.pow(1 + imLiq, i),
+    0
+  );
 
   // Curva mês a mês de evolução patrimonial comparada
   const curvaMensal: Array<{

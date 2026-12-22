@@ -1,18 +1,18 @@
 import { defineConfig } from 'vitest/config';
-import path from 'path';
+import path from 'node:path';
 
 export default defineConfig({
   resolve: {
     alias: {
-      '@dados': path.resolve(__dirname, 'Site/dados'),
-      '@motor': path.resolve(__dirname, 'Site/motor'),
-      '@cenarios': path.resolve(__dirname, 'Site/cenarios'),
-      '@ui': path.resolve(__dirname, 'Site/ui'),
+      '@dados': path.resolve(import.meta.dirname, 'Site/dados'),
+      '@motor': path.resolve(import.meta.dirname, 'Site/motor'),
+      '@cenarios': path.resolve(import.meta.dirname, 'Site/cenarios'),
+      '@ui': path.resolve(import.meta.dirname, 'Site/ui'),
     },
   },
   test: {
-    root: path.resolve(__dirname),
-    include: ['Testes/**/*.test.ts'],
+    root: path.resolve(import.meta.dirname),
+    include: ['Testes/**/*.test.{ts,tsx}'],
     environment: 'node',
   },
 });

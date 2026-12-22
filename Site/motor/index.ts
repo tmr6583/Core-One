@@ -50,6 +50,30 @@ import {
 } from './rendaFixa';
 
 const dec1 = (v: number): string => v.toFixed(1).replace('.', ',');
+const brlInteiro = (v: number): string => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
+
+/**
+ * Explica por que a TIR não existe para uma série de fluxos (null quando há TIR).
+ * Sem desembolso, sem retorno ou com várias trocas de sinal não há uma taxa única que zere o VPL.
+ */
+export function explicarTirIndefinida(
+  fluxos: number[],
+  tir: number | null,
+  quem: 'projeto' | 'sócios'
+): string | null {
+  if (tir !== null) return null;
+  const temNegativo = fluxos.some((f) => f < -1e-6);
+  const temPositivo = fluxos.some((f) => f > 1e-6);
+  if (!temNegativo) {
+    return quem === 'sócios'
+      ? 'Os sócios não colocam dinheiro próprio em nenhum mês (o empréstimo e o caixa da operação cobrem o investimento), então não há taxa de retorno a calcular. Use o VPL e o caixa final.'
+      : 'O projeto não tem desembolso líquido em nenhum mês, então não há taxa de retorno a calcular. Use o VPL.';
+  }
+  if (!temPositivo) {
+    return `O ${quem === 'sócios' ? 'dinheiro dos sócios' : 'projeto'} não tem nenhum retorno positivo no horizonte: a TIR não existe (o resultado é perda).`;
+  }
+  return 'Os fluxos trocam de sinal mais de uma vez (por exemplo, empréstimo no Dia 0 e parcelas depois) e não há uma taxa única que zere o VPL. Use o VPL e o MOIC.';
+}
 
 export function calcularOutrasDespesasFixas(p: Premissas): number {
   return (
@@ -115,12 +139,7 @@ export function calcularRegimeComAlunos(
   const novosAlunosMes = alunosAtivos * churn;
   const recSt = calcularReceitaStudioDetalhada(p, cap, alunosAtivos, novosAlunosMes, 1);
 
-  const subPreliminar = calcularSublocacao(
-    p,
-    cap.horasDisponiveisPorSala,
-    p.ocupacaoSalasPct,
-    0
-  );
+  const subPreliminar = calcularSublocacao(p, cap.horasDisponiveisPorSala, p.ocupacaoSalasPct, 0);
   const receitaBrutaTotal = recSt.receitaBrutaStudio + subPreliminar.receitaBrutaTotal;
 
   const folhaCltElegivel = calcularFolhaCltElegivelBase(p);
@@ -169,7 +188,11 @@ export function calcularRegimeComAlunos(
     proLaboreAplicado;
 
   const resultadoCaixaMensal = receitaBrutaTotal - custosTotaisMensal;
-  const encProLabore = calcularEncargosProLaborePF(proLaboreAplicado, 2, p.sociosComOutraRendaPF);
+  const encProLabore = calcularEncargosProLaborePF(
+    proLaboreAplicado,
+    p.numSocios,
+    p.sociosComOutraRendaPF
+  );
   const encargosProLaboreMensal = encProLabore.totalEncargos;
   const retiradaTotalSociosMensal = resultadoCaixaMensal + encProLabore.liquidoSocios;
 
@@ -234,6 +257,7 @@ export function calcularRegimeComAlunos(
     anexoSalas: trib.anexoSalas,
     fatorR,
     folhaElegivelFatorR,
+    folhaCltElegivel: Math.max(0, folhaCltElegivel),
     proLaboreAplicado,
     aliquotaSimplesEfetiva: trib.aliquotaSimples,
     aliquotaSimplesSalas: trib.aliquotaSalas,
@@ -504,13 +528,13 @@ function gerarAlertas(
     alertas.push({
       nivel: 'atencao',
       titulo: 'Estúdio tributado no Anexo V do Simples Nacional',
-      mensagem: `Com folha elegível em ${dec1((regime.fatorR * 100))}% (< 28%), o estúdio paga ${dec1((regime.aliquotaSimplesEfetiva * 100))}% (${mesesNoAnexoV} meses no Anexo V). Avalie equipe CLT + pró-labore dinâmico.`,
+      mensagem: `Com folha elegível em ${dec1(regime.fatorR * 100)}% (< 28%), o estúdio paga ${dec1(regime.aliquotaSimplesEfetiva * 100)}% (${mesesNoAnexoV} meses no Anexo V). Avalie equipe CLT + pró-labore dinâmico.`,
     });
   } else if (p.modoSimples === 'auto' && regime.fatorR < 0.295) {
     alertas.push({
       nivel: 'atencao',
       titulo: 'Fator R próximo da fronteira de 28%',
-      mensagem: `O Fator R em maturidade é ${dec1((regime.fatorR * 100))}%. Recomenda-se mirar 30% para blindar oscilações mensais na janela FS12/RBT12.`,
+      mensagem: `O Fator R em maturidade é ${dec1(regime.fatorR * 100)}%. Recomenda-se mirar 30% para blindar oscilações mensais na janela FS12/RBT12.`,
     });
   }
 
@@ -518,7 +542,8 @@ function gerarAlertas(
     alertas.push({
       nivel: 'critico',
       titulo: 'Queda de lucro por mudança de anexo',
-      mensagem: 'O número de alunos já passa do ponto de equilíbrio, mas a migração do Fator R para o Anexo V tornou o resultado negativo na maturidade.',
+      mensagem:
+        'O número de alunos já passa do ponto de equilíbrio, mas a migração do Fator R para o Anexo V tornou o resultado negativo na maturidade.',
     });
   }
 
@@ -526,7 +551,7 @@ function gerarAlertas(
     alertas.push({
       nivel: 'critico',
       titulo: 'Acima do teto do Simples Nacional',
-      mensagem: 'O faturamento anualizado ultrapassa R$ 4,8 milhões (limite legal do Simples Nacional).',
+      mensagem: `O faturamento anualizado ultrapassa ${brlInteiro(LIMITE_SIMPLES_ANUAL)} (limite legal do Simples Nacional).`,
     });
   }
 
@@ -553,7 +578,8 @@ function gerarAlertas(
     alertas.push({
       nivel: 'critico',
       titulo: 'Ponto de equilíbrio acima da lotação máxima',
-      mensagem: 'Com as premissas atuais, o estúdio não empata dentro da capacidade física disponível.',
+      mensagem:
+        'Com as premissas atuais, o estúdio não empata dentro da capacidade física disponível.',
     });
   }
 
@@ -603,7 +629,8 @@ export function simularProjeto(entrada?: Partial<Premissas>): ResultadoCompleto 
     regime.folhaElegivelFatorR,
     regime.proLaboreAplicado,
     regime.anexoSimples,
-    regime.aliquotaSimplesEfetiva
+    regime.aliquotaSimplesEfetiva,
+    p.numSocios
   );
 
   // Projeção mensal (mês 1 até horizonteMeses)
@@ -728,7 +755,7 @@ export function simularProjeto(entrada?: Partial<Premissas>): ResultadoCompleto 
     const folhaTotalMes = folhaCltMes + proLaboreMes;
     const encProLaboreMes = calcularEncargosProLaborePF(
       proLaboreMes,
-      2,
+      p.numSocios,
       p.sociosComOutraRendaPF
     );
 
@@ -892,13 +919,15 @@ export function simularProjeto(entrada?: Partial<Premissas>): ResultadoCompleto 
   const vplRiscoEmpreendedor = calcularVPL(fluxosSociosFinais, p.taxaDescontoRiscoAnual);
   const tirAnualProjeto = calcularTIRAnual(fluxosProjetoFinais);
   const tirAnualSocios = calcularTIRAnual(fluxosSociosFinais);
+  const observacaoTirProjeto = explicarTirIndefinida(
+    fluxosProjetoFinais,
+    tirAnualProjeto,
+    'projeto'
+  );
+  const observacaoTirSocios = explicarTirIndefinida(fluxosSociosFinais, tirAnualSocios, 'sócios');
 
-  const totalAportado = fluxosSociosFinais
-    .filter((v) => v < 0)
-    .reduce((acc, v) => acc - v, 0);
-  const totalRecebido = fluxosSociosFinais
-    .filter((v) => v > 0)
-    .reduce((acc, v) => acc + v, 0);
+  const totalAportado = fluxosSociosFinais.filter((v) => v < 0).reduce((acc, v) => acc - v, 0);
+  const totalRecebido = fluxosSociosFinais.filter((v) => v > 0).reduce((acc, v) => acc + v, 0);
   const moicSocios = totalAportado > 0 ? totalRecebido / totalAportado : null;
 
   const exposicaoMaximaCaixa = Math.max(0, -minSoc);
@@ -993,6 +1022,8 @@ export function simularProjeto(entrada?: Partial<Premissas>): ResultadoCompleto 
     vplRiscoEmpreendedor,
     tirAnualProjeto,
     tirAnualSocios,
+    observacaoTirProjeto,
+    observacaoTirSocios,
     moicSocios,
     valorVendaFinal,
     dividasFinaisEmAberto,

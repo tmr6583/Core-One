@@ -97,15 +97,20 @@ export function gerarTendenciasResumidas(res: ResultadoCompleto): DiagnosticoTen
     cards.push({
       id: 'sinergia-salas',
       categoria: 'hibrido',
-      status: regime.custoImovelTotal <= 0 || regime.coberturaAluguelPelasSalasPct >= 0.6 ? 'positivo' : 'atencao',
+      status:
+        regime.custoImovelTotal <= 0 || regime.coberturaAluguelPelasSalasPct >= 0.6
+          ? 'positivo'
+          : 'atencao',
       titulo: 'Alavanca das Salas de Sublocação',
       resumo: `${descricaoSalas} geram ${fmtBRL(regime.sublocacao.receitaLiquidaSalas)}/mês líquidos (${coberturaTxt}).`,
       detalhe:
         alunosPoupados > 0
           ? `Graças ao 1º andar, o estúdio precisa de ${alunosPoupados} alunos a menos para empatar (sem as salas, o equilíbrio subiria para ${semSalas.pontoEquilibrioAlunos} alunos).`
           : (() => {
-              const dif = semSalas.regime.retiradaTotalSociosMensal - regime.retiradaTotalSociosMensal;
-              if (Math.abs(dif) < 1) return 'Neste cenário as salas não alteram a geração mensal madura dos sócios.';
+              const dif =
+                semSalas.regime.retiradaTotalSociosMensal - regime.retiradaTotalSociosMensal;
+              if (Math.abs(dif) < 1)
+                return 'Neste cenário as salas não alteram a geração mensal madura dos sócios.';
               return `Sem sublocação (0 salas), a geração mensal madura ${dif < 0 ? 'cairia' : 'subiria'} para ${fmtBRL(semSalas.regime.retiradaTotalSociosMensal)} (${dif < 0 ? '−' : '+'}${fmtBRL(Math.abs(dif))}/mês).`;
             })(),
     });
@@ -138,7 +143,10 @@ export function gerarTendenciasResumidas(res: ResultadoCompleto): DiagnosticoTen
     cards.push({
       id: 'fator-r',
       categoria: 'tributario',
-      status: regime.anexoSimples === 'III' && regime.retiradaTotalSociosMensal > 0 ? 'positivo' : 'atencao',
+      status:
+        regime.anexoSimples === 'III' && regime.retiradaTotalSociosMensal > 0
+          ? 'positivo'
+          : 'atencao',
       titulo: `Simples Nacional — Anexo ${regime.anexoSimples} (${fmtPct(regime.aliquotaSimplesEfetiva)})`,
       resumo: !Number.isFinite(regime.fatorR)
         ? 'Sem receita bruta no regime maduro, o Fator R não se aplica.'

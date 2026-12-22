@@ -5,12 +5,32 @@ import {
   calcularTornadoSensibilidade,
   compararTresCenarios,
 } from '../../cenarios/comparador';
-import { rodarMonteCarlo } from '../../cenarios/monteCarlo';
-import { DATA_PADROES, HASH_PADROES, PADROES_CORE_ONE, VERSAO_APP } from '../../dados/padroesCoreOne';
+import {
+  ITERACOES_MONTE_CARLO,
+  rodarMonteCarlo,
+  SEMENTE_MONTE_CARLO,
+} from '../../cenarios/monteCarlo';
+import {
+  DATA_PADROES,
+  HASH_PADROES,
+  PADROES_CORE_ONE,
+  VERSAO_APP,
+} from '../../dados/padroesCoreOne';
 import { extrairOverrides, GRUPOS_PREMISSAS, MAPA_CAMPOS } from '../../dados/schemaPremissas';
 import type { ChavePremissa, Premissas, ResultadoCompleto } from '../../dados/tipos';
 import { resumirParcelamentoEquip, resumirParcelamentoLuvas } from '../../motor/capexFinanciamento';
-import { brl, brl2, formatarValorCampo, mesesTxt, num, numBr, pct } from '../formatadores';
+import {
+  brl,
+  brl2,
+  DEFINICAO_PONTO_EQUILIBRIO,
+  formatarValorCampo,
+  mesesTxt,
+  NOTA_RETORNO_SOCIOS,
+  num,
+  numBr,
+  pct,
+  ROTULO_ORIGEM,
+} from '../formatadores';
 
 /* ------------------------------------------------------------------ */
 /* Utilitários de formatação do relatório                              */
@@ -20,13 +40,6 @@ const sinal = (v: number): string => (v >= 0 ? 'pos' : 'neg');
 
 /** Inteiro pt-BR sem sinal negativo em zeros arredondados. */
 const n0 = (v: number): string => num(Math.round(v) || 0);
-
-
-const ROTULO_ORIGEM: Record<string, string> = {
-  documento: 'Documento',
-  socios: 'Sócios',
-  pesquisa: 'Pesquisa RJ',
-};
 
 type Linha = [string, React.ReactNode, ('pos' | 'neg' | 'forte' | 'sub')?];
 
@@ -52,12 +65,21 @@ type LinhaCenario = [string, (x: ResultadoCompleto) => string];
 const LINHAS_TRES_CENARIOS = (p: Premissas): LinhaCenario[] => [
   ['Alunos na maturidade', (x) => n0(x.regime.alunosAtivos)],
   ['Faturamento mensal maduro', (x) => brl(x.regime.receitaBrutaTotal)],
-  ['Anexo e alíquota do Simples (estúdio)', (x) => `${x.regime.anexoSimples} · ${pct(x.regime.aliquotaSimplesEfetiva, 2)}`],
+  [
+    'Anexo e alíquota do Simples (estúdio)',
+    (x) => `${x.regime.anexoSimples} · ${pct(x.regime.aliquotaSimplesEfetiva, 2)}`,
+  ],
   ['Retirada líquida mensal dos sócios', (x) => brl(x.regime.retiradaTotalSociosMensal)],
-  ['Ponto de equilíbrio', (x) => (x.pontoEquilibrioAlunos !== null ? `${x.pontoEquilibrioAlunos} alunos` : 'Não empata')],
+  [
+    'Ponto de equilíbrio',
+    (x) => (x.pontoEquilibrioAlunos !== null ? `${x.pontoEquilibrioAlunos} alunos` : 'Não empata'),
+  ],
   ['Dinheiro necessário (pior mês)', (x) => brl(x.exposicaoMaximaCaixa)],
   ['Payback dos sócios (operação)', (x) => mesesTxt(x.paybackSociosOperacao)],
-  ['TIR anual dos sócios', (x) => pct(x.tirAnualSocios)],
+  [
+    'TIR anual dos sócios',
+    (x) => (x.tirAnualSocios !== null ? pct(x.tirAnualSocios) : (x.observacaoTirSocios ?? '—')),
+  ],
   ['VPL (taxa líquida da renda fixa)', (x) => brl(x.vplProjeto)],
   [`VPL (TMA de risco ${p.taxaDescontoRiscoAnual}% a.a.)`, (x) => brl(x.vplRiscoEmpreendedor)],
   [`Caixa final líquido (M${p.horizonteMeses})`, (x) => brl(x.caixaFinalLiquidoSocios)],
@@ -119,8 +141,7 @@ export const CapaRelatorio: React.FC<{ premissas: Premissas }> = ({ premissas })
       <div className="rel-indice">
         <strong>Conteúdo:</strong> 1. Resumo executivo e tendências · 2. Operação e receitas · 3.
         Investimento e retorno · 4. Cenários e riscos · A. Memória de cálculo · B. Premissas
-        completas · C. Fluxo mensal · D. Cenários e sensibilidades em números · E. Notas e
-        glossário
+        completas · C. Fluxo mensal · D. Cenários e sensibilidades em números · E. Notas e glossário
       </div>
 
       {alteradas.length > 0 && (
@@ -155,14 +176,14 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
   const op = resultado.metricasOperacionais;
   const otim = resultado.otimizacaoFatorR;
   const sub = r.sublocacao;
-  const mc = useMemo(() => rodarMonteCarlo(p, 300), [p]);
+  const mc = useMemo(() => rodarMonteCarlo(p, ITERACOES_MONTE_CARLO, SEMENTE_MONTE_CARLO), [p]);
   const tornado = useMemo(() => calcularTornadoSensibilidade(p, resultado), [p, resultado]);
   const liquidacao = useMemo(() => calcularCurvaLiquidacao(resultado), [resultado]);
   const sensImovel = useMemo(() => calcularSensibilidadeImovel(p), [p]);
   const tres = useMemo(() => compararTresCenarios(p), [p]);
 
   const vinculo = (v: string) => (v === 'clt' ? 'CLT' : 'PJ/terceirizado');
-  const folhaClt = r.folhaElegivelFatorR - r.proLaboreAplicado;
+  const folhaClt = r.folhaCltElegivel;
 
   return (
     <div className="print-only rel-apendice">
@@ -179,20 +200,48 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
           <Caixa
             titulo="Capacidade e demanda"
             linhas={[
-              ['Horas abertas do estúdio', `${num(cap.horasAbertasMes)} h/mês (${num(op.horasAbertasSemanais)} h/sem)`],
-              ['Alunos simultâneos × aproveitamento', `${p.alunosSimultaneos} × ${p.aproveitamentoGradePct}%`],
+              [
+                'Horas abertas do estúdio',
+                `${num(cap.horasAbertasMes)} h/mês (${num(op.horasAbertasSemanais)} h/sem)`,
+              ],
+              [
+                'Alunos simultâneos × aproveitamento',
+                `${p.alunosSimultaneos} × ${p.aproveitamentoGradePct}%`,
+              ],
               ['Vagas-aula brutas por mês', num(cap.vagasBrutasMes)],
               ['Frequência semanal média do mix', `${num(cap.freqSemanalMedia, 3)}x/sem`],
-              ['Aulas contratadas / reais por aluno', `${num(cap.aulasContratadasMes, 2)} / ${num(cap.aulasReaisMes, 2)} por mês`],
+              [
+                'Aulas contratadas / reais por aluno',
+                `${num(cap.aulasContratadasMes, 2)} / ${num(cap.aulasReaisMes, 2)} por mês`,
+              ],
               ['Faltas não repostas', `${p.taxaFaltasPct}%`],
               ['Lotação física (100% das vagas)', `${num(cap.lotacaoFisicaAlunos)} alunos`],
-              ['Lotação prática máxima (aproveitamento da grade)', `${num(cap.lotacaoMaximaAlunos)} alunos`],
+              [
+                'Lotação prática máxima (aproveitamento da grade)',
+                `${num(cap.lotacaoMaximaAlunos)} alunos`,
+              ],
               ['Alvo na maturidade', `${num(cap.alunosMadurosAlvo)} alunos`],
               ['Alunos no regime simulado', num(Math.round(r.alunosAtivos)), 'forte'],
-              ['Ponto de equilíbrio', resultado.pontoEquilibrioAlunos !== null ? `${resultado.pontoEquilibrioAlunos} alunos (${pct(resultado.pontoEquilibrioPctVagas, 0)} da lotação prática; menor número de alunos com sócios sem retirada mas com pró-labore)` : 'Não empata'],
-              [`Alunos para retirada de ${brl(p.lucroMensalDesejado)}`, resultado.alunosParaLucroDesejado !== null ? `${resultado.alunosParaLucroDesejado} alunos` : 'Inatingível'],
-              ['Ticket médio bruto / líquido', `${brl2(cap.ticketMedioBruto)} / ${brl2(cap.ticketMedioLiquido)}`],
-              ['Área exigida × útil de treino', `${num(cap.areaNecessariaTreino)} m² × ${num(p.areaUtilTreino)} m² (cabem ${cap.capacidadePelaArea})`],
+              [
+                'Ponto de equilíbrio',
+                resultado.pontoEquilibrioAlunos !== null
+                  ? `${resultado.pontoEquilibrioAlunos} alunos (${pct(resultado.pontoEquilibrioPctVagas, 0)} da lotação prática; ${DEFINICAO_PONTO_EQUILIBRIO})`
+                  : 'Não empata',
+              ],
+              [
+                `Alunos para retirada de ${brl(p.lucroMensalDesejado)}`,
+                resultado.alunosParaLucroDesejado !== null
+                  ? `${resultado.alunosParaLucroDesejado} alunos`
+                  : 'Inatingível',
+              ],
+              [
+                'Ticket médio bruto / líquido',
+                `${brl2(cap.ticketMedioBruto)} / ${brl2(cap.ticketMedioLiquido)}`,
+              ],
+              [
+                'Área exigida × útil de treino',
+                `${num(cap.areaNecessariaTreino)} m² × ${num(p.areaUtilTreino)} m² (cabem ${cap.capacidadePelaArea})`,
+              ],
               ['Horas por sala de saúde', `${num(cap.horasDisponiveisPorSala)} h/mês`],
             ]}
           />
@@ -201,48 +250,101 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
             titulo="Receita mensal"
             linhas={[
               ['Mensalidades contratadas (estúdio)', brl(r.receitaPlanosContratada)],
-              [`(−) Inadimplência (${p.inadimplenciaPct}%)`, brl(-r.perdaInadimplenciaStudio), 'sub'],
+              [
+                `(−) Inadimplência (${p.inadimplenciaPct}%)`,
+                brl(-r.perdaInadimplenciaStudio),
+                'sub',
+              ],
               ['Mensalidades recebidas', brl(r.receitaPlanos)],
-              [`Repasses Wellhub/TotalPass (${p.pctAlunosAgregadores}% da base)`, brl(r.receitaAgregadores)],
+              [
+                `Repasses Wellhub/TotalPass (${p.pctAlunosAgregadores}% da base)`,
+                brl(r.receitaAgregadores),
+              ],
               ['Matrículas / avaliações', brl(r.receitaMatriculas)],
               ['Outras receitas do estúdio', brl(r.receitaExtrasStudio)],
               ['Receita bruta do estúdio', brl(r.receitaBrutaStudio), 'forte'],
-              [`Salas: ${p.numSalas} × ${num(sub.horasVendidasPorSala, 0)} h vendidas por sala`, `${num(Math.round(sub.horasVendidasTotal))} h/mês`],
+              [
+                `Salas: ${p.numSalas} × ${num(sub.horasVendidasPorSala, 0)} h vendidas por sala`,
+                `${num(Math.round(sub.horasVendidasTotal))} h/mês`,
+              ],
               ['Preço médio por hora das salas', brl2(sub.precoMedioHora)],
               ['Receita das salas por hora', brl(sub.receitaPorHora)],
               ['Receita das salas em contrato mensal', brl(sub.receitaContratoMensal)],
               ['Receita bruta das salas', brl(sub.receitaBrutaTotal), 'forte'],
               ['Faturamento total (base do Simples)', brl(r.receitaBrutaTotal), 'forte'],
-              ['Cobertura do custo do imóvel pelas salas (líq.)', pct(r.coberturaAluguelPelasSalasPct, 0)],
+              [
+                'Cobertura do custo do imóvel pelas salas (líq.)',
+                pct(r.coberturaAluguelPelasSalasPct, 0),
+              ],
             ]}
           />
 
           <Caixa
             titulo="Tributação e Fator R"
             linhas={[
-              ['Modo do Simples Nacional', p.modoSimples === 'auto' ? 'Automático (Fator R)' : `Manual (${p.aliquotaSimplesManualPct}%)`],
-              ['Anexo do estúdio', `Anexo ${r.anexoSimples} · alíquota efetiva ${pct(r.aliquotaSimplesEfetiva, 2)}`],
-              ['Anexo das salas', `Anexo ${r.anexoSalas} · alíquota efetiva ${pct(r.aliquotaSimplesSalas, 2)}${p.segregarSalasAnexoIII ? ' (segregadas)' : ''}`],
+              [
+                'Modo do Simples Nacional',
+                p.modoSimples === 'auto'
+                  ? 'Automático (Fator R)'
+                  : `Manual (${p.aliquotaSimplesManualPct}%)`,
+              ],
+              [
+                'Anexo do estúdio',
+                `Anexo ${r.anexoSimples} · alíquota efetiva ${pct(r.aliquotaSimplesEfetiva, 2)}`,
+              ],
+              [
+                'Anexo das salas',
+                `Anexo ${r.anexoSalas} · alíquota efetiva ${pct(r.aliquotaSimplesSalas, 2)}${p.segregarSalasAnexoIII ? ' (segregadas)' : ''}`,
+              ],
               ['Fator R (folha ÷ receita)', pct(r.fatorR, 2), 'forte'],
-              ['Folha CLT elegível (ex-VT/VR)', `${brl(folhaClt)} (${p.pctElegivelCltFatorR}% da folha CLT)`],
-              ['Pró-labore aplicado (total dos sócios)', `${brl(r.proLaboreAplicado)} · ${p.modoProLabore === 'automatico' ? `automático (meta ${p.metaFatorRPct}%)` : 'fixo'}`],
+              [
+                'Folha CLT elegível (ex-VT/VR)',
+                `${brl(folhaClt)} (${p.pctElegivelCltFatorR}% da folha CLT)`,
+              ],
+              [
+                'Pró-labore aplicado (total dos sócios)',
+                `${brl(r.proLaboreAplicado)} · ${p.modoProLabore === 'automatico' ? `automático (meta ${p.metaFatorRPct}%)` : 'fixo'}`,
+              ],
               ['Folha elegível total ao Fator R', brl(r.folhaElegivelFatorR)],
               ['INSS + IRRF sobre o pró-labore', brl(r.encargosProLaboreMensal)],
               ['Simples Nacional pago (estúdio + salas)', brl(r.impostoStudio + sub.impostoSalas)],
               ['Taxas de cartão/pagamento', brl(r.taxaCartaoStudio + sub.taxaCartaoSalas)],
-              ['Meses no Anexo V no horizonte', `${resultado.mesesNoAnexoV} de ${p.horizonteMeses - p.mesesObra}`],
-              ['Otimização do Fator R', otim.ativa ? `Ativa: pró-labore sugerido ${brl(otim.proLaboreSugerido)}, ganho líquido ${brl(otim.ganhoLiquidoMensalSocios)}/mês` : otim.motivoNaoAtiva ?? 'Não se aplica (já no Anexo III ou modo manual)'],
+              [
+                'Meses no Anexo V no horizonte',
+                `${resultado.mesesNoAnexoV} de ${p.horizonteMeses - p.mesesObra}`,
+              ],
+              [
+                'Otimização do Fator R',
+                otim.ativa
+                  ? `Ativa: pró-labore sugerido ${brl(otim.proLaboreSugerido)}, ganho líquido ${brl(otim.ganhoLiquidoMensalSocios)}/mês`
+                  : (otim.motivoNaoAtiva ?? 'Não se aplica (já no Anexo III ou modo manual)'),
+              ],
             ]}
           />
 
           <Caixa
             titulo="Equipe e custos fixos"
             linhas={[
-              [`${p.qtdResponsaveis} responsáveis técnicos (${vinculo(p.vinculoResponsaveis)}) × ${brl(p.custoResponsavel)}`, brl(p.qtdResponsaveis * p.custoResponsavel)],
-              [`${p.qtdHoristasPico} horista(s) de pico × ${brl(p.custoHoristaPico)}`, brl(p.qtdHoristasPico * p.custoHoristaPico)],
-              [`${p.qtdEstagiarios} estagiários × ${brl(p.custoEstagiario)}`, brl(p.qtdEstagiarios * p.custoEstagiario)],
-              [`${p.qtdRecepcionistas} recepção (${vinculo(p.vinculoRecepcionista)}) × ${brl(p.custoRecepcionista)}`, brl(p.qtdRecepcionistas * p.custoRecepcionista)],
-              [`${p.qtdLimpeza} limpeza (${vinculo(p.vinculoLimpeza)}) × ${brl(p.custoLimpeza)}`, brl(p.qtdLimpeza * p.custoLimpeza)],
+              [
+                `${p.qtdResponsaveis} responsáveis técnicos (${vinculo(p.vinculoResponsaveis)}) × ${brl(p.custoResponsavel)}`,
+                brl(p.qtdResponsaveis * p.custoResponsavel),
+              ],
+              [
+                `${p.qtdHoristasPico} horista(s) de pico × ${brl(p.custoHoristaPico)}`,
+                brl(p.qtdHoristasPico * p.custoHoristaPico),
+              ],
+              [
+                `${p.qtdEstagiarios} estagiários × ${brl(p.custoEstagiario)}`,
+                brl(p.qtdEstagiarios * p.custoEstagiario),
+              ],
+              [
+                `${p.qtdRecepcionistas} recepção (${vinculo(p.vinculoRecepcionista)}) × ${brl(p.custoRecepcionista)}`,
+                brl(p.qtdRecepcionistas * p.custoRecepcionista),
+              ],
+              [
+                `${p.qtdLimpeza} limpeza (${vinculo(p.vinculoLimpeza)}) × ${brl(p.custoLimpeza)}`,
+                brl(p.qtdLimpeza * p.custoLimpeza),
+              ],
               ['Equipe sem pró-labore', brl(r.custoEquipeSemProLabore), 'forte'],
               ['Aluguel + condomínio/IPTU + taxas', brl(r.custoImovelTotal)],
               ['Energia, água e internet', brl(p.energiaAguaInternet)],
@@ -252,7 +354,9 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
               ['Manutenção e materiais', brl(p.manutencaoLimpezaMat)],
               ['Seguro, CREF e taxas', brl(p.seguroTaxasMensal)],
               ['ECAD (direitos autorais)', brl(p.ecadMensal)],
-              ...(p.outrasDespesas > 0 ? [['Outras despesas / folga mensal', brl(p.outrasDespesas)] as Linha] : []),
+              ...(p.outrasDespesas > 0
+                ? [['Outras despesas / folga mensal', brl(p.outrasDespesas)] as Linha]
+                : []),
               ['Reposição de equipamentos (mensalizada)', brl(r.custoReposicaoMensal)],
               ['Parcela/leasing de equipamentos', brl(r.custoEquipMensal)],
               ...(r.custoEmprestimoMensal > 0
@@ -268,7 +372,10 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
             linhas={[
               [`Obra civil + ${p.contingenciaObraPct}% de contingência`, brl(cx.obraTotal)],
               ['Parque de equipamentos (lista)', brl(cx.equipamentosTotalLista)],
-              [`Equipamentos pagos na abertura (${p.modeloEquipamentos === 'avista' ? 'à vista' : p.modeloEquipamentos === 'financiado' ? 'entrada + infra' : resumirParcelamentoEquip(p, cx).ativo ? 'infra; aparelhos em leasing' : 'à vista'})`, brl(cx.equipamentosEntradaOuAvista)],
+              [
+                `Equipamentos pagos na abertura (${p.modeloEquipamentos === 'avista' ? 'à vista' : p.modeloEquipamentos === 'financiado' ? 'entrada + infra' : resumirParcelamentoEquip(p, cx).ativo ? 'infra; aparelhos em leasing' : 'à vista'})`,
+                brl(cx.equipamentosEntradaOuAvista),
+              ],
               ['Equipamentos financiados', brl(cx.equipamentosFinanciado)],
               ['Parcela mensal dos equipamentos', brl(cx.parcelaEquipMensal)],
               ...(resumirParcelamentoEquip(p, cx).ativo
@@ -283,86 +390,204 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
               ['Custos pré-operacionais', brl(cx.custosPreOperacionais)],
               ...(cx.luvasParcelado > 0
                 ? ([
-                    [`Luvas pagas na assinatura (entrada de ${brl(cx.luvas)})`, brl(cx.luvasEntradaOuAvista)],
+                    [
+                      `Luvas pagas na assinatura (entrada de ${brl(cx.luvas)})`,
+                      brl(cx.luvasEntradaOuAvista),
+                    ],
                     [
                       `Luvas parceladas (fora do desembolso): ${p.luvasParcelas}x de ${brl(cx.parcelaLuvasMensal)} (${p.luvasInicioParcelas === 'abertura' ? '1ª na abertura' : '1ª no mês 1'}${p.luvasTaxaMensal > 0 ? `, ${num(p.luvasTaxaMensal, 2)}% a.m.` : ', sem juros'})`,
                       brl(cx.luvasParcelado),
                     ],
-                    ['Valor final das luvas (entrada + parcelas)', brl(resumirParcelamentoLuvas(p, cx).valorFinal)],
+                    [
+                      'Valor final das luvas (entrada + parcelas)',
+                      brl(resumirParcelamentoLuvas(p, cx).valorFinal),
+                    ],
                   ] as [string, string][])
                 : ([['Luvas (ponto comercial, à vista)', brl(cx.luvas)]] as [string, string][])),
               [`Caução (${p.caucaoMeses} meses)`, brl(cx.caucaoValor)],
               ['Desembolso imediato de abertura', brl(cx.capexImediatoAbertura), 'forte'],
-              [`Capital de giro até o pior mês (M${resultado.mesPiorCaixa})`, brl(resultado.capitalGiroNecessario)],
+              [
+                `Capital de giro até o pior mês (M${resultado.mesPiorCaixa})`,
+                brl(resultado.capitalGiroNecessario),
+              ],
               ...(p.emprestimoValor > 0
-                ? ([['(−) Empréstimo recebido na assinatura', brl(-p.emprestimoValor)]] as [string, string][])
+                ? ([['(−) Empréstimo recebido na assinatura', brl(-p.emprestimoValor)]] as [
+                    string,
+                    string,
+                  ][])
                 : []),
-              ['Dinheiro necessário (exposição máxima)', brl(resultado.exposicaoMaximaCaixa), 'forte'],
-              [`Reserva de segurança (${p.reservaSegurancaMeses} meses de OPEX)`, brl(resultado.reservaSegurancaValor)],
+              [
+                'Dinheiro necessário (exposição máxima)',
+                brl(resultado.exposicaoMaximaCaixa),
+                'forte',
+              ],
+              [
+                `Reserva de segurança (${p.reservaSegurancaMeses} meses de OPEX)`,
+                brl(resultado.reservaSegurancaValor),
+              ],
               ['Capital total recomendado', brl(resultado.capitalTotalRecomendado), 'forte'],
               ['Depreciação mensal (obra + equip.)', brl(cx.depreciacaoMensalTotal)],
-              ['Amortização mensal luvas + pré-op. (CPC 04)', brl(cx.amortizacaoMensalLuvas + cx.amortizacaoMensalPreOp)],
+              [
+                'Amortização mensal luvas + pré-op. (CPC 04)',
+                brl(cx.amortizacaoMensalLuvas + cx.amortizacaoMensalPreOp),
+              ],
             ]}
           />
 
           <Caixa
             titulo="Resultado, retorno e risco"
             linhas={[
-              ['Resultado mensal de caixa da PJ', brl(r.resultadoCaixaMensal), sinal(r.resultadoCaixaMensal) as 'pos' | 'neg'],
-              ['Lucro contábil estimado (PJ)', brl(r.lucroContabilMensal), sinal(r.lucroContabilMensal) as 'pos' | 'neg'],
+              [
+                'Resultado mensal de caixa da PJ',
+                brl(r.resultadoCaixaMensal),
+                sinal(r.resultadoCaixaMensal) as 'pos' | 'neg',
+              ],
+              [
+                'Lucro contábil estimado (PJ)',
+                brl(r.lucroContabilMensal),
+                sinal(r.lucroContabilMensal) as 'pos' | 'neg',
+              ],
               ['Retirada total líquida dos sócios', brl(r.retiradaTotalSociosMensal), 'forte'],
               ['Margem da retirada sobre o faturamento', pct(r.margemRetiradaSociosPct)],
-              ['Payback dos sócios (operação / assinatura)', `${mesesTxt(resultado.paybackSociosOperacao)} / ${resultado.paybackSociosAssinatura !== null ? `${resultado.paybackSociosAssinatura} m` : 'não retorna'}`],
+              [
+                'Payback dos sócios (operação / assinatura)',
+                `${mesesTxt(resultado.paybackSociosOperacao)} / ${resultado.paybackSociosAssinatura !== null ? `${resultado.paybackSociosAssinatura} m` : 'não retorna'}`,
+              ],
               ['Payback simples do projeto (operação)', mesesTxt(resultado.paybackSimplesOperacao)],
-              ['Payback descontado (operação)', mesesTxt(resultado.paybackDescontadoOperacao)],
-              ['Primeiro mês no azul (contrato)', resultado.primeiroMesNoAzul !== null ? `M${resultado.primeiroMesNoAzul}` : '—'],
+              [
+                'Payback descontado (operação)',
+                `${mesesTxt(resultado.paybackDescontadoOperacao)} (${NOTA_RETORNO_SOCIOS})`,
+              ],
+              [
+                'Primeiro mês no azul (contrato)',
+                resultado.primeiroMesNoAzul !== null ? `M${resultado.primeiroMesNoAzul}` : '—',
+              ],
               ['Pior mês de caixa', `M${resultado.mesPiorCaixa}`],
-              ['TIR anual — sócios / projeto', `${pct(resultado.tirAnualSocios)} / ${pct(resultado.tirAnualProjeto)}`],
-              ['VPL (taxa líquida da renda fixa)', brl(resultado.vplProjeto), sinal(resultado.vplProjeto) as 'pos' | 'neg'],
-              [`VPL (TMA de risco ${p.taxaDescontoRiscoAnual}% a.a.)`, brl(resultado.vplRiscoEmpreendedor), sinal(resultado.vplRiscoEmpreendedor) as 'pos' | 'neg'],
-              ['MOIC dos sócios', resultado.moicSocios !== null ? `${num(resultado.moicSocios, 2)}x` : '—'],
-              [`Caixa final líquido (M${p.horizonteMeses})`, brl(resultado.caixaFinalLiquidoSocios), sinal(resultado.caixaFinalLiquidoSocios) as 'pos' | 'neg'],
-              ['Valor de venda assumido / dívidas finais', `${brl(resultado.valorVendaFinal)} / ${brl(resultado.dividasFinaisEmAberto)}`],
-              ['Resultado pós-quitação do financiamento', r.resultadoCaixaPosQuitacao !== null ? brl(r.resultadoCaixaPosQuitacao) : 'Não se aplica'],
+              [
+                'TIR anual — sócios / projeto',
+                `${resultado.tirAnualSocios !== null ? pct(resultado.tirAnualSocios) : (resultado.observacaoTirSocios ?? '—')} / ${resultado.tirAnualProjeto !== null ? pct(resultado.tirAnualProjeto) : (resultado.observacaoTirProjeto ?? '—')}`,
+              ],
+              [
+                'VPL (taxa líquida da renda fixa)',
+                brl(resultado.vplProjeto),
+                sinal(resultado.vplProjeto) as 'pos' | 'neg',
+              ],
+              [
+                `VPL (TMA de risco ${p.taxaDescontoRiscoAnual}% a.a.)`,
+                brl(resultado.vplRiscoEmpreendedor),
+                sinal(resultado.vplRiscoEmpreendedor) as 'pos' | 'neg',
+              ],
+              [
+                'MOIC dos sócios',
+                resultado.moicSocios !== null
+                  ? `${num(resultado.moicSocios, 2)}x (${NOTA_RETORNO_SOCIOS})`
+                  : '—',
+              ],
+              [
+                `Caixa final líquido (M${p.horizonteMeses})`,
+                brl(resultado.caixaFinalLiquidoSocios),
+                sinal(resultado.caixaFinalLiquidoSocios) as 'pos' | 'neg',
+              ],
+              [
+                'Valor de venda assumido / dívidas finais',
+                `${brl(resultado.valorVendaFinal)} / ${brl(resultado.dividasFinaisEmAberto)}`,
+              ],
+              [
+                'Resultado pós-quitação do financiamento',
+                r.resultadoCaixaPosQuitacao !== null
+                  ? brl(r.resultadoCaixaPosQuitacao)
+                  : 'Não se aplica',
+              ],
             ]}
           />
 
           <Caixa
             titulo={`Comparativo com Renda Fixa (${numBr(p.taxaRendaFixaAnual)}% a.a. bruta)`}
             linhas={[
-              ['Taxa líquida equivalente (após IR)', `${pct(rf.taxaLiquidaEquivalenteAnual, 2)} a.a.`],
+              [
+                'Taxa líquida equivalente (após IR)',
+                `${pct(rf.taxaLiquidaEquivalenteAnual, 2)} a.a.`,
+              ],
               ['Alíquota média ponderada de IR', pct(rf.aliquotaIrMediaPonderada, 1)],
               ['Total aportado pelos sócios', brl(rf.totalAportadoSocios)],
-              [`Patrimônio final — Core One (M${p.horizonteMeses})`, brl(rf.patrimonioFinalNegocio)],
+              [
+                `Patrimônio final — Core One (M${p.horizonteMeses})`,
+                brl(rf.patrimonioFinalNegocio),
+              ],
               ['Patrimônio final — Renda Fixa líquida', brl(rf.patrimonioFinalRendaFixa)],
-              ['Ganho acima da Renda Fixa (final)', brl(rf.ganhoAcimaRendaFixaFinal), sinal(rf.ganhoAcimaRendaFixaFinal) as 'pos' | 'neg'],
-              ['Ganho acima da Renda Fixa (hoje)', brl(rf.ganhoAcimaRendaFixaHoje), sinal(rf.ganhoAcimaRendaFixaHoje) as 'pos' | 'neg'],
+              [
+                'Ganho acima da Renda Fixa (final)',
+                brl(rf.ganhoAcimaRendaFixaFinal),
+                sinal(rf.ganhoAcimaRendaFixaFinal) as 'pos' | 'neg',
+              ],
+              [
+                'Ganho acima da Renda Fixa (hoje)',
+                brl(rf.ganhoAcimaRendaFixaHoje),
+                sinal(rf.ganhoAcimaRendaFixaHoje) as 'pos' | 'neg',
+              ],
             ]}
           />
 
           <Caixa
             titulo="Operação, risco (Monte Carlo) e qualidade dos dados"
             linhas={[
-              ['Horas técnicas × horas abertas por semana', `${num(op.horasTecnicasSemanais)} h × ${num(op.horasAbertasSemanais)} h`],
-              ['Pico de novos alunos por mês na rampa', num(Math.round(op.picoNovosAlunosBrutosMes))],
-              ['CAC implícito de marketing (pico / maduro)', `${brl(op.cacImplicitoPico)} / ${brl(op.cacImplicitoMaduro)}`],
+              [
+                'Horas técnicas × horas abertas por semana',
+                `${num(op.horasTecnicasSemanais)} h × ${num(op.horasAbertasSemanais)} h`,
+              ],
+              [
+                'Pico de novos alunos por mês na rampa',
+                num(Math.round(op.picoNovosAlunosBrutosMes)),
+              ],
+              [
+                'CAC implícito de marketing (pico / maduro)',
+                `${brl(op.cacImplicitoPico)} / ${brl(op.cacImplicitoMaduro)}`,
+              ],
               ['Aluguel por m²', `${brl2(resultado.aluguelPorM2)}/m²`],
-              [`Monte Carlo (${mc.iteracoes} cenários): retorno no horizonte`, pct(mc.probPaybackNoHorizonte, 0)],
-              [`Retorno em até ${p.paybackDesejadoMeses} meses`, pct(mc.probPaybackNoPrazo, 0)],
-              ['Probabilidade de bater a Renda Fixa', pct(mc.probBateRendaFixa, 0)],
-              ['Probabilidade de prejuízo na maturidade', pct(mc.probPrejuizoMaduro, 0)],
-              ['Retirada mensal P10 / P50 / P90', `${brl(mc.faixaLucroMensal[0])} / ${brl(mc.faixaLucroMensal[1])} / ${brl(mc.faixaLucroMensal[2])}`],
-              ['Exposição de caixa P10 / P50 / P90', `${brl(mc.faixaExposicao[0])} / ${brl(mc.faixaExposicao[1])} / ${brl(mc.faixaExposicao[2])}`],
-              ['Payback P10 / P50 / P90', `${mc.faixaPayback.map((m) => (Number.isFinite(m) ? `${m}m` : 'não volta')).join(' / ')}`],
-              ['Campos: confirmados / estimados / editados', `${resultado.maturidadeDados.camposConfirmados} / ${resultado.maturidadeDados.camposEstimados} / ${resultado.maturidadeDados.camposEditados}`],
-              ['CAPEX apoiado em documentos/regras fechadas', pct(resultado.maturidadeDados.capexDocumentadoPct, 0)],
+              [
+                `Monte Carlo (${mc.iteracoes} cenários, semente ${mc.semente}): retorno no horizonte`,
+                `${pct(mc.probPaybackNoHorizonte, 0)} (±${num(mc.margemErro95 * 100, 1)} p.p., IC 95%)`,
+              ],
+              [
+                `Retorno em até ${p.paybackDesejadoMeses} meses`,
+                `${pct(mc.probPaybackNoPrazo, 0)} (±${num(mc.margemErro95 * 100, 1)} p.p., IC 95%)`,
+              ],
+              [
+                'Probabilidade de bater a Renda Fixa',
+                `${pct(mc.probBateRendaFixa, 0)} (±${num(mc.margemErro95 * 100, 1)} p.p., IC 95%)`,
+              ],
+              [
+                'Probabilidade de prejuízo na maturidade',
+                `${pct(mc.probPrejuizoMaduro, 0)} (±${num(mc.margemErro95 * 100, 1)} p.p., IC 95%)`,
+              ],
+              [
+                'Retirada mensal P10 / P50 / P90',
+                `${brl(mc.faixaLucroMensal[0])} / ${brl(mc.faixaLucroMensal[1])} / ${brl(mc.faixaLucroMensal[2])}`,
+              ],
+              [
+                'Exposição de caixa P10 / P50 / P90',
+                `${brl(mc.faixaExposicao[0])} / ${brl(mc.faixaExposicao[1])} / ${brl(mc.faixaExposicao[2])}`,
+              ],
+              [
+                'Payback P10 / P50 / P90',
+                `${mc.faixaPayback.map((m) => (Number.isFinite(m) ? `${m}m` : 'não volta')).join(' / ')}`,
+              ],
+              [
+                'Campos: confirmados / estimados / editados',
+                `${resultado.maturidadeDados.camposConfirmados} / ${resultado.maturidadeDados.camposEstimados} / ${resultado.maturidadeDados.camposEditados}`,
+              ],
+              [
+                'CAPEX apoiado em documentos/regras fechadas',
+                pct(resultado.maturidadeDados.capexDocumentadoPct, 0),
+              ],
             ]}
           />
         </div>
 
         <div className="rel-box rel-box-full">
           <h4>
-            Raio-X por atividade (negócio maduro · custos comuns rateados por área: {pct(resultado.balancoUnidades.percentualAreaTerreo, 0)} térreo /{' '}
+            Raio-X por atividade (negócio maduro · custos comuns rateados por área:{' '}
+            {pct(resultado.balancoUnidades.percentualAreaTerreo, 0)} térreo /{' '}
             {pct(resultado.balancoUnidades.percentualAreaSuperior, 0)} 1º andar)
           </h4>
           <table className="rel-tab">
@@ -398,9 +623,9 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
       <section className="rel-secao rel-quebra">
         <h2 className="rel-h2">B. Premissas Completas desta Emissão</h2>
         <p className="rel-lead">
-          Todas as {GRUPOS_PREMISSAS.reduce((a, g) => a + g.campos.length, 0)} premissas do simulador
-          com valor usado, origem e fonte do balizador. Linhas em azul foram alteradas em relação ao
-          padrão oficial (v{VERSAO_APP}).
+          Todas as {GRUPOS_PREMISSAS.reduce((a, g) => a + g.campos.length, 0)} premissas do
+          simulador com valor usado, origem e fonte do balizador. Linhas em azul foram alteradas em
+          relação ao padrão oficial (v{VERSAO_APP}).
         </p>
         {GRUPOS_PREMISSAS.map((g) => (
           <div key={g.id} className="rel-grupo">
@@ -448,9 +673,10 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
         <p className="rel-lead">
           Valores em R$. Resultado e caixa acumulado são da visão dos sócios: incluem o pró-labore
           líquido (só INSS e IRRF saem, dentro de impostos e taxas) e já descontam parcelas e
-          empréstimo. Custos operacionais = equipe + despesas fixas + reposição + custos variáveis (sem aluguel). Fator
-          R e alíquota usam a apuração móvel dos 12 meses anteriores (LC 123/2006). Destaque azul =
-          mês de recuperação do capital; destaque âmbar = pior mês de caixa.
+          empréstimo. Custos operacionais = equipe + despesas fixas + reposição + custos variáveis
+          (sem aluguel). Fator R e alíquota usam a apuração móvel dos 12 meses anteriores (LC
+          123/2006). Destaque azul = mês de recuperação do capital; destaque âmbar = pior mês de
+          caixa.
         </p>
         <table className="rel-tab rel-fluxo">
           <thead>
@@ -494,11 +720,13 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
                   <td>{n0(m.impostosETaxas)}</td>
                   <td>{n0(m.aluguelPago)}</td>
                   <td>{n0(m.custosOperacionais)}</td>
-                  <td>{n0(m.parcelaEquipamentos + m.vrgLeasing + m.parcelaLuvas + m.parcelaEmprestimo)}</td>
-                  <td className={sinal(m.resultadoSocios)}>{n0(m.resultadoSocios)}</td>
-                  <td className={sinal(m.caixaAcumuladoSocios)}>
-                    {n0(m.caixaAcumuladoSocios)}
+                  <td>
+                    {n0(
+                      m.parcelaEquipamentos + m.vrgLeasing + m.parcelaLuvas + m.parcelaEmprestimo
+                    )}
                   </td>
+                  <td className={sinal(m.resultadoSocios)}>{n0(m.resultadoSocios)}</td>
+                  <td className={sinal(m.caixaAcumuladoSocios)}>{n0(m.caixaAcumuladoSocios)}</td>
                   <td>{obra ? '—' : m.anexoSimples}</td>
                   <td>{obra ? '—' : pct(m.aliquotaSimples, 2)}</td>
                   <td>{obra ? '—' : pct(m.fatorR, 1)}</td>
@@ -599,16 +827,17 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
               </tbody>
             </table>
             <p className="rel-nota">
-              O aluguel padrão já inclui condomínio e IPTU; a última linha simula repasse extra desses
-              encargos.
+              O aluguel padrão já inclui condomínio e IPTU; a última linha simula repasse extra
+              desses encargos.
             </p>
           </div>
         </div>
 
         <div className="rel-box rel-box-full">
           <h4>
-            Se precisar fechar antes do fim (revenda de equipamentos e mobiliário a {p.revendaAparelhosPct}% com
-            desgaste, multa de {p.multaAluguelMeses} aluguéis proporcional e quitação de dívidas)
+            Se precisar fechar antes do fim (revenda de equipamentos e mobiliário a{' '}
+            {p.revendaAparelhosPct}% com desgaste, multa de {p.multaAluguelMeses} aluguéis
+            proporcional e quitação de dívidas)
           </h4>
           <table className="rel-tab">
             <thead>
@@ -663,15 +892,16 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
               <li>
                 Luvas e custos pré-operacionais amortizados pelo prazo do contrato (CPC 04); obra e
                 equipamentos depreciados linearmente. Luvas parceladas: a amortização usa o valor
-                total; os juros entram como despesa por competência e as parcelas saem do caixa mês a mês.
+                total; os juros entram como despesa por competência e as parcelas saem do caixa mês
+                a mês.
               </li>
               <li>
                 VPL descontado pela taxa líquida de IR da Renda Fixa (e, em paralelo, pela TMA de
                 risco); TIR anualizada; Monte Carlo com choques correlacionados de mercado e custos.
               </li>
               <li>
-                Retirada dos sócios = resultado de caixa da PJ + pró-labore líquido. No fluxo mensal o
-                pró-labore não é saída de caixa dos sócios; só o INSS e o IRRF retidos são.
+                Retirada dos sócios = resultado de caixa da PJ + pró-labore líquido. No fluxo mensal
+                o pró-labore não é saída de caixa dos sócios; só o INSS e o IRRF retidos são.
               </li>
               <li>
                 Receita das salas tributada no Anexo III quando segregada (SC COSIT 359/2014);
@@ -687,12 +917,12 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
                 somando obra, equipamentos, luvas e meses iniciais antes de o estúdio se pagar.
               </li>
               <li>
-                <b>Ponto de equilíbrio:</b> menor número de alunos com sócios sem retirada mas com
-                pró-labore.
+                <b>Ponto de equilíbrio:</b> {DEFINICAO_PONTO_EQUILIBRIO}.
               </li>
               <li>
                 <b>Margem de contribuição:</b> receita menos Simples, cartão, comissão, custos
-                variáveis/CAC e INSS/IR do pró-labore; menos os custos fixos, dá a retirada dos sócios.
+                variáveis/CAC e INSS/IR do pró-labore; menos os custos fixos, dá a retirada dos
+                sócios.
               </li>
               <li>
                 <b>Fator R:</b> relação entre folha elegível dos últimos 12 meses e a receita;
@@ -703,8 +933,8 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
                 contado da abertura; assinatura = inclui a obra).
               </li>
               <li>
-                <b>TIR / VPL / MOIC:</b> taxa anual de retorno, valor presente líquido e múltiplo
-                do capital aportado.
+                <b>TIR / VPL / MOIC:</b> taxa anual de retorno, valor presente líquido e múltiplo do
+                capital aportado. MOIC e payback descontado {NOTA_RETORNO_SOCIOS}
               </li>
             </ul>
           </div>

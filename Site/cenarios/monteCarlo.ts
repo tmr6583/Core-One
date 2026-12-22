@@ -1,5 +1,6 @@
 import type { Premissas } from '../dados/tipos';
 import { simularProjeto } from '../motor';
+import { aplicarFatoresCenario } from './fatoresCenario';
 
 function criarPrng(semente: number): () => number {
   let s = semente | 0;
@@ -11,8 +12,25 @@ function criarPrng(semente: number): () => number {
   };
 }
 
+/** Número de sorteios usado no painel, no PDF e no botão de nova amostra (mesma precisão em todos). */
+export const ITERACOES_MONTE_CARLO = 300;
+/** Semente fixa da amostra padrão: o mesmo cenário sempre produz as mesmas probabilidades. */
+export const SEMENTE_MONTE_CARLO = 20261203;
+
+/**
+ * Meia-largura do intervalo de confiança de 95% de uma proporção estimada com `n` sorteios,
+ * no pior caso (p = 50%): 1,96 × √(0,25 / n). Ex.: 300 sorteios → ±5,7 p.p.
+ */
+export function margemErro95Proporcao(n: number): number {
+  return n > 0 ? 1.96 * Math.sqrt(0.25 / n) : 1;
+}
+
 export interface ResultadoMonteCarlo {
   iteracoes: number;
+  /** Semente do gerador pseudoaleatório usada nesta amostra. */
+  semente: number;
+  /** Meia-largura do IC 95% das probabilidades (fração; pior caso). */
+  margemErro95: number;
   probPaybackNoPrazo: number;
   probPaybackNoHorizonte: number;
   probBateRendaFixa: number;
@@ -31,8 +49,8 @@ export interface ResultadoMonteCarlo {
  */
 export function rodarMonteCarlo(
   p: Premissas,
-  iteracoes: number = 400,
-  semente: number = 20261203
+  iteracoes: number = ITERACOES_MONTE_CARLO,
+  semente: number = SEMENTE_MONTE_CARLO
 ): ResultadoMonteCarlo {
   const rand = criarPrng(semente);
   // Distribuição triangular simétrica em [-1, +1] (mais realista que uniforme pura)
@@ -59,42 +77,22 @@ export function rodarMonteCarlo(
     const fChurn = 1 - 0.25 * combinar(zMerc, 0.5);
     const fc = 1 + (p.varCustosPct / 100) * combinar(zCusto, 0.7);
 
-    // Choque de obra: ±10 p.p. sobre a contingência + 20% de chance de +1 mês de obra em cenários adversos
+    // Choque de obra: ±10 p.p. sobre a contingência + chance de +1 mês de obra:
+    // 35% quando a pressão de custos é alta (zCusto > 0,2) e 15% nos demais casos (~21% na média).
     const deltaContingencia = 10 * combinar(zCusto, 0.6);
     const atrasoObra = rand() < (zCusto > 0.2 ? 0.35 : 0.15) ? 1 : 0;
 
     const res = simularProjeto({
-      ...p,
-      pctOcupacaoMadura: Math.min(100, Math.max(10, p.pctOcupacaoMadura * fa)),
-      metaDemandaAlunos: Math.max(10, Math.round(p.metaDemandaAlunos * fa)),
-      novosAlunosMes: Math.max(0, p.novosAlunosMes * fa),
-      churnMensalPct: Math.min(25, Math.max(1, p.churnMensalPct * fChurn)),
-      ocupacaoSalasPct: Math.min(100, Math.max(0, p.ocupacaoSalasPct * fo)),
-      preco2x: p.preco2x * fp,
-      preco3x: p.preco3x * fp,
-      preco5x: p.preco5x * fp,
-      precoHoraSala: p.precoHoraSala * fp,
-      precoHoraAvulsa: p.precoHoraAvulsa * fp,
-      precoHoraTurno: p.precoHoraTurno * fp,
-      valorContratoMensalSala: p.valorContratoMensalSala * fp,
-      custoResponsavel: p.custoResponsavel * fc,
-      custoHoristaPico: p.custoHoristaPico * fc,
-      custoEstagiario: p.custoEstagiario * fc,
-      custoRecepcionista: p.custoRecepcionista * fc,
-      custoLimpeza: p.custoLimpeza * fc,
-      energiaAguaInternet: p.energiaAguaInternet * fc,
-      marketingMensal: p.marketingMensal * fc,
-      sistemaGestaoAcesso: p.sistemaGestaoAcesso * fc,
-      contabilidadeMensal: p.contabilidadeMensal * fc,
-      manutencaoLimpezaMat: p.manutencaoLimpezaMat * fc,
-      seguroTaxasMensal: p.seguroTaxasMensal * fc,
-      ecadMensal: p.ecadMensal * fc,
-      outrasDespesas: p.outrasDespesas * fc,
-      reposicaoEquipAnual: p.reposicaoEquipAnual * fc,
+      ...aplicarFatoresCenario(p, {
+        alunos: fa,
+        ocupacaoSalas: fo,
+        precos: fp,
+        custos: fc,
+        rampa: fr,
+        churn: fChurn,
+      }),
       contingenciaObraPct: Math.max(0, p.contingenciaObraPct + deltaContingencia),
       mesesObra: Math.min(12, p.mesesObra + atrasoObra),
-      mesesRampa: p.mesesRampa > 0 ? Math.max(1, Math.round(p.mesesRampa * fr)) : 0,
-      mesesRampaSalas: p.mesesRampaSalas > 0 ? Math.max(1, Math.round(p.mesesRampaSalas * fr)) : 0,
     });
 
     amostras.push({
@@ -144,6 +142,8 @@ export function rodarMonteCarlo(
 
   return {
     iteracoes,
+    semente,
+    margemErro95: margemErro95Proporcao(iteracoes),
     probPaybackNoPrazo: fracao((a) => a.payback <= p.paybackDesejadoMeses),
     probPaybackNoHorizonte: fracao((a) => Number.isFinite(a.payback)),
     probBateRendaFixa: fracao((a) => a.bateRF),

@@ -19,9 +19,20 @@ const ROTULO_CONFERIR = { fora: 'Fora', parcial: 'Parcial', dentro: 'Dentro' } a
 const IMAGEM_ANDAR: Record<Andar['id'], string> = { terreo: imgTerreo, superior: imgSuperior };
 
 /** Imagem da planta: clicar abre em tamanho real numa nova aba (zoom no celular). */
-const FiguraPlanta: React.FC<{ src: string; alt: string; largura: number; altura: number }> = ({ src, alt, largura, altura }) => (
+const FiguraPlanta: React.FC<{ src: string; alt: string; largura: number; altura: number }> = ({
+  src,
+  alt,
+  largura,
+  altura,
+}) => (
   <figure className="planta-figura">
-    <a href={src} target="_blank" rel="noopener" className="planta-img-link" title="Abrir em tamanho real">
+    <a
+      href={src}
+      target="_blank"
+      rel="noopener"
+      className="planta-img-link"
+      title="Abrir em tamanho real"
+    >
       <img src={src} alt={alt} width={largura} height={altura} loading="lazy" decoding="async" />
       <span className="planta-img-zoom" aria-hidden="true">
         <Maximize2 size={14} />
@@ -31,7 +42,10 @@ const FiguraPlanta: React.FC<{ src: string; alt: string; largura: number; altura
   </figure>
 );
 
-const DIMENSOES: Record<Andar['id'], [number, number]> = { terreo: [1561, 2089], superior: [1870, 1804] };
+const DIMENSOES: Record<Andar['id'], [number, number]> = {
+  terreo: [1561, 2089],
+  superior: [1870, 1804],
+};
 
 const CartaoAndar: React.FC<{ andar: Andar }> = ({ andar }) => {
   const [w, h] = DIMENSOES[andar.id];
@@ -45,7 +59,12 @@ const CartaoAndar: React.FC<{ andar: Andar }> = ({ andar }) => {
       </p>
 
       <div className="planta-andar-grid">
-        <FiguraPlanta src={IMAGEM_ANDAR[andar.id]} alt={`Planta cotada do ${andar.nome}`} largura={w} altura={h} />
+        <FiguraPlanta
+          src={IMAGEM_ANDAR[andar.id]}
+          alt={`Planta cotada do ${andar.nome}`}
+          largura={w}
+          altura={h}
+        />
 
         <div>
           <div className="table-scroll">
@@ -66,7 +85,9 @@ const CartaoAndar: React.FC<{ andar: Andar }> = ({ andar }) => {
                       {m2(a.area)}
                     </td>
                     <td>
-                      <span className={`planta-sit sit-${a.conferir}`}>{ROTULO_CONFERIR[a.conferir]}</span>
+                      <span className={`planta-sit sit-${a.conferir}`}>
+                        {ROTULO_CONFERIR[a.conferir]}
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -133,7 +154,12 @@ export const PaginaPlanta: React.FC<{ onVoltar: () => void }> = ({ onVoltar }) =
         <p className="card-sub">Esboço esquemático. Não é projeto executivo.</p>
 
         <div className="planta-andar-grid">
-          <FiguraPlanta src={imgProposta} alt="Esboço do 1º pavimento com 4 salas de 7,5 m²" largura={1100} altura={1450} />
+          <FiguraPlanta
+            src={imgProposta}
+            alt="Esboço do 1º pavimento com 4 salas de 7,5 m²"
+            largura={1100}
+            altura={1450}
+          />
 
           <div>
             <div className="table-scroll">

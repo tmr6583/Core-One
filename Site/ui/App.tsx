@@ -1,4 +1,11 @@
-import React, { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 import {
   BarChart3,
@@ -56,17 +63,19 @@ export const App: React.FC = () => {
     const match = /[#&?]c=([A-Za-z0-9_-]+)/.exec(hash);
     if (match?.[1]) {
       const doLink = decodificarOverridesUrl(match[1]);
-      if (doLink) return doLink;
+      if (doLink) return normalizarPremissas(doLink);
     }
     // 2) Caso contrário, carrega overrides salvos no navegador
-    return carregarEstadoLocal().premissas;
+    return normalizarPremissas(carregarEstadoLocal().premissas);
   });
 
   const [tema, setTema] = useState<'claro' | 'escuro'>(() => carregarTemaLocal());
   const [abaAtiva, setAbaAtiva] = useState<IdAba>('visao');
   const [sidebarAberta, setSidebarAberta] = useState(true);
   const [mobileDrawerAberta, setMobileDrawerAberta] = useState(false);
-  const [cenariosSalvos, setCenariosSalvos] = useState<CenarioSalvo[]>(() => carregarCenariosSalvos());
+  const [cenariosSalvos, setCenariosSalvos] = useState<CenarioSalvo[]>(() =>
+    carregarCenariosSalvos()
+  );
   const [toast, setToast] = useState<{ msg: string; desfazer?: () => void } | null>(null);
   // `?pdf=1` abre direto em modo relatório (usado para testes automatizados de exportação)
   const [imprimindo, setImprimindo] = useState(() =>
@@ -142,7 +151,7 @@ export const App: React.FC = () => {
   };
 
   const alterarCampo = (chave: ChavePremissa, valor: number | string | boolean) => {
-    setPremissas((prev) => ({ ...prev, [chave]: valor }));
+    setPremissas((prev) => normalizarPremissas({ ...prev, [chave]: valor }));
   };
 
   const aplicarLote = (mudancas: Partial<Premissas>, rotulo: string) => {
@@ -155,7 +164,9 @@ export const App: React.FC = () => {
     const anterior = { ...premissas };
     setPremissas({ ...PADROES_CORE_ONE });
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    mostrarToast('Premissas restauradas aos valores padrão oficiais.', () => setPremissas(anterior));
+    mostrarToast('Premissas restauradas aos valores padrão oficiais.', () =>
+      setPremissas(anterior)
+    );
   };
 
   const copiarLinkCenario = async () => {
@@ -191,10 +202,11 @@ export const App: React.FC = () => {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        const { nome, premissas: novas } = lerArquivoCenarioJson(parsed);
+        const { nome, premissas: novas, avisos } = lerArquivoCenarioJson(parsed);
         const anterior = { ...premissas };
-        setPremissas(novas);
-        mostrarToast(`Cenário "${nome}" importado.`, () => setPremissas(anterior));
+        setPremissas(normalizarPremissas(novas));
+        const textoAvisos = avisos.length > 0 ? ` Atenção: ${avisos.join(' ')}` : '';
+        mostrarToast(`Cenário "${nome}" importado.${textoAvisos}`, () => setPremissas(anterior));
       } catch (err) {
         mostrarToast(err instanceof Error ? err.message : 'Erro ao ler arquivo JSON.');
       }
@@ -246,7 +258,8 @@ export const App: React.FC = () => {
             <div>
               <div className="brand-title">Core One · Inteligência Financeira</div>
               <div className="brand-sub">
-                Rua Real Grandeza, 190 (Lojas A + B · Botafogo/RJ) · Treino Integrado + Pilates + Salas
+                Rua Real Grandeza, 190 (Lojas A + B · Botafogo/RJ) · Treino Integrado + Pilates +
+                Salas
               </div>
             </div>
           </div>
@@ -344,22 +357,38 @@ export const App: React.FC = () => {
         )}
 
         <section className="main-col">
-          <BlocoExecutivo
-            resultado={resultado}
-            veredito={veredito}
-            onAplicarLote={aplicarLote}
-          />
+          <BlocoExecutivo resultado={resultado} veredito={veredito} onAplicarLote={aplicarLote} />
 
-          <nav className="tabs-bar no-print" role="tablist" aria-label="Seções financeiras">
+          <nav
+            className="tabs-bar no-print"
+            role="tablist"
+            aria-label="Seções financeiras"
+            onKeyDown={(e) => {
+              const idx = ABAS.findIndex((a) => a.id === abaAtiva);
+              let proximo: number | null = null;
+              if (e.key === 'ArrowRight') proximo = (idx + 1) % ABAS.length;
+              else if (e.key === 'ArrowLeft') proximo = (idx - 1 + ABAS.length) % ABAS.length;
+              else if (e.key === 'Home') proximo = 0;
+              else if (e.key === 'End') proximo = ABAS.length - 1;
+              if (proximo === null) return;
+              e.preventDefault();
+              const alvo = ABAS[proximo]!.id;
+              setAbaAtiva(alvo);
+              document.getElementById(`aba-${alvo}`)?.focus();
+            }}
+          >
             {ABAS.map((a) => {
               const Icone = a.icone;
               const ativa = abaAtiva === a.id;
               return (
                 <button
                   key={a.id}
+                  id={`aba-${a.id}`}
                   type="button"
                   role="tab"
                   aria-selected={ativa}
+                  aria-controls={`painel-${a.id}`}
+                  tabIndex={ativa ? 0 : -1}
                   className={`tab-btn${ativa ? ' ativa' : ''}`}
                   onClick={() => setAbaAtiva(a.id)}
                 >
@@ -370,12 +399,14 @@ export const App: React.FC = () => {
             })}
           </nav>
 
-          <AbasConteudo
-            aba={abaAtiva}
-            resultado={resultado}
-            tendencias={tendencias}
-            modoImpressao={imprimindo}
-          />
+          <div role="tabpanel" id={`painel-${abaAtiva}`} aria-labelledby={`aba-${abaAtiva}`}>
+            <AbasConteudo
+              aba={abaAtiva}
+              resultado={resultado}
+              tendencias={tendencias}
+              modoImpressao={imprimindo}
+            />
+          </div>
         </section>
       </main>
 
@@ -414,8 +445,9 @@ export const App: React.FC = () => {
       )}
 
       <footer className="rodape no-print">
-        Core One · Simulador {VERSAO_APP} · Valores padrão de {DATA_PADROES} (código {HASH_PADROES}) ·
-        Cálculos em precisão total; uso gerencial — validar enquadramento tributário e sanitário com profissionais habilitados.
+        Core One · Simulador {VERSAO_APP} · Valores padrão de {DATA_PADROES} (código {HASH_PADROES})
+        · Cálculos em precisão total; uso gerencial — validar enquadramento tributário e sanitário
+        com profissionais habilitados.
       </footer>
     </>
   );

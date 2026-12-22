@@ -1,4 +1,10 @@
-import { DATA_PADROES, HASH_PADROES, PADROES_CORE_ONE, SCHEMA_VERSION, VERSAO_APP } from '../dados/padroesCoreOne';
+import {
+  DATA_PADROES,
+  HASH_PADROES,
+  PADROES_CORE_ONE,
+  SCHEMA_VERSION,
+  VERSAO_APP,
+} from '../dados/padroesCoreOne';
 import { extrairOverrides, normalizarPremissas } from '../dados/schemaPremissas';
 import type { CenarioSalvo, Premissas } from '../dados/tipos';
 
@@ -22,7 +28,8 @@ export function carregarEstadoLocal(): {
       return { premissas: { ...PADROES_CORE_ONE }, padroesMudaramDesdeUltimoAcesso: false };
     }
     const parsed = JSON.parse(bruto) as Partial<EstadoSalvoLocal>;
-    const overrides = parsed?.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {};
+    const overrides =
+      parsed?.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {};
     const mudou =
       typeof parsed?.defaultsHash === 'string' &&
       parsed.defaultsHash !== HASH_PADROES &&
@@ -117,15 +124,23 @@ export function decodificarOverridesUrl(codigo: string): Premissas | null {
     const bin = atob(base64 + pad);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as { o?: Record<string, unknown> };
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as {
+      v?: unknown;
+      o?: Record<string, unknown>;
+    };
     if (!parsed || typeof parsed !== 'object' || !parsed.o || typeof parsed.o !== 'object') {
       return null;
     }
+    // Link gerado por uma versão mais nova do simulador: o formato pode não ser compatível.
+    if (typeof parsed.v === 'number' && parsed.v > SCHEMA_VERSION) return null;
     return normalizarPremissas({ ...PADROES_CORE_ONE, ...parsed.o });
   } catch {
     return null;
   }
 }
+
+/** Identificação gravada em todo arquivo exportado (campo `app`). */
+export const APP_ARQUIVO_CENARIO = 'Core One — Inteligência Financeira';
 
 export interface ArquivoCenarioJson {
   app: string;
@@ -140,7 +155,7 @@ export interface ArquivoCenarioJson {
 
 export function montarArquivoCenarioJson(nome: string, premissas: Premissas): ArquivoCenarioJson {
   return {
-    app: 'Core One — Inteligência Financeira',
+    app: APP_ARQUIVO_CENARIO,
     versaoApp: VERSAO_APP,
     schemaVersion: SCHEMA_VERSION,
     padroesData: DATA_PADROES,
@@ -151,11 +166,54 @@ export function montarArquivoCenarioJson(nome: string, premissas: Premissas): Ar
   };
 }
 
-export function lerArquivoCenarioJson(raw: unknown): { nome: string; premissas: Premissas } {
+/** O valor do arquivo foi aceito como veio (depois da normalização)? */
+function valorAceito(bruto: unknown, normalizado: unknown): boolean {
+  if (typeof bruto === 'number') return bruto === normalizado;
+  if (typeof bruto === 'boolean') return bruto === normalizado;
+  if (typeof bruto === 'string') {
+    return typeof normalizado === 'string' ? bruto === normalizado : true;
+  }
+  return false;
+}
+
+export interface CenarioImportado {
+  nome: string;
+  premissas: Premissas;
+  /** Avisos não bloqueantes para mostrar ao usuário (versão antiga, padrões diferentes, campos ignorados). */
+  avisos: string[];
+}
+
+export function lerArquivoCenarioJson(raw: unknown): CenarioImportado {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Arquivo JSON inválido.');
   }
   const obj = raw as Record<string, unknown>;
+  const avisos: string[] = [];
+
+  if (typeof obj.app === 'string' && obj.app !== APP_ARQUIVO_CENARIO) {
+    throw new Error(`Este arquivo foi gerado por outro aplicativo ("${obj.app.slice(0, 60)}").`);
+  }
+  if (obj.schemaVersion !== undefined) {
+    if (typeof obj.schemaVersion !== 'number' || !Number.isFinite(obj.schemaVersion)) {
+      throw new Error('Versão do arquivo inválida.');
+    }
+    if (obj.schemaVersion > SCHEMA_VERSION) {
+      throw new Error(
+        'Este arquivo foi gerado por uma versão mais nova do simulador. Atualize a página e tente de novo.'
+      );
+    }
+    if (obj.schemaVersion < SCHEMA_VERSION) {
+      avisos.push(
+        'Arquivo de uma versão anterior do simulador: campos que não existiam foram preenchidos com os valores padrão atuais.'
+      );
+    }
+  }
+  if (typeof obj.padroesHash === 'string' && obj.padroesHash !== HASH_PADROES) {
+    const data = typeof obj.padroesData === 'string' ? ` de ${obj.padroesData.slice(0, 20)}` : '';
+    avisos.push(
+      `O arquivo foi salvo com valores padrão diferentes dos atuais${data}. Os campos que ele não traz usam os padrões de ${DATA_PADROES}.`
+    );
+  }
   const fonte =
     obj.premissas && typeof obj.premissas === 'object' && !Array.isArray(obj.premissas)
       ? (obj.premissas as Record<string, unknown>)
@@ -168,11 +226,25 @@ export function lerArquivoCenarioJson(raw: unknown): { nome: string; premissas: 
     throw new Error('Este arquivo não contém premissas reconhecidas da Core One.');
   }
 
+  const premissas = normalizarPremissas({ ...PADROES_CORE_ONE, ...fonte });
+  const ignorados = Object.keys(fonte).filter(
+    (k) =>
+      Object.prototype.hasOwnProperty.call(PADROES_CORE_ONE, k) &&
+      fonte[k] !== undefined &&
+      !valorAceito(fonte[k], premissas[k as keyof Premissas])
+  );
+  if (ignorados.length > 0) {
+    avisos.push(
+      `${ignorados.length} campo(s) com valor inválido ou fora dos limites foram ajustados: ${ignorados.slice(0, 6).join(', ')}${ignorados.length > 6 ? '…' : ''}.`
+    );
+  }
+
   return {
     nome:
       typeof obj.nome === 'string' && obj.nome.trim()
         ? obj.nome.trim().slice(0, 80)
         : 'Cenário importado',
-    premissas: normalizarPremissas(fonte),
+    premissas,
+    avisos,
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PADROES_CORE_ONE } from '../Site/dados/padroesCoreOne';
+import { PREMISSAS_REFERENCIA } from './fixtures/premissasReferencia';
 import { normalizarPremissas } from '../Site/dados/schemaPremissas';
 import type { Premissas } from '../Site/dados/tipos';
 import { simularProjeto } from '../Site/motor';
@@ -14,7 +14,7 @@ import { calcularCurvaLiquidacao } from '../Site/cenarios/comparador';
 
 /** v3.0.0 — parcelamento das luvas (RN-026), testado sobre base à vista explícita. */
 const BASE_AVISTA: Premissas = {
-  ...PADROES_CORE_ONE,
+  ...PREMISSAS_REFERENCIA,
   luvas: 70000,
   luvasParcelas: 0,
   luvasEntradaPct: 0,
@@ -73,14 +73,19 @@ describe('Parcelamento das luvas (v3.0)', () => {
   });
 
   it('entrada + juros + início na abertura: Price, mês certo e juros na DRE', () => {
-    const s = sim({ luvasParcelas: 12, luvasEntradaPct: 30, luvasTaxaMensal: 1.5, luvasInicioParcelas: 'abertura' });
+    const s = sim({
+      luvasParcelas: 12,
+      luvasEntradaPct: 30,
+      luvasTaxaMensal: 1.5,
+      luvasInicioParcelas: 'abertura',
+    });
     const financiado = 70000 * 0.7;
     const pmt = calcularPMT(financiado, 0.015, 12);
     expect(s.capex.luvasEntradaOuAvista).toBeCloseTo(21000, 6);
     expect(s.capex.luvasParcelado).toBeCloseTo(financiado, 6);
     expect(s.capex.parcelaLuvasMensal).toBeCloseTo(pmt, 6);
-    expect(s.capex.mesPrimeiraParcelaLuvas).toBe(PADROES_CORE_ONE.mesesObra + 1);
-    const ini = PADROES_CORE_ONE.mesesObra; // índice do 1º mês de operação
+    expect(s.capex.mesPrimeiraParcelaLuvas).toBe(PREMISSAS_REFERENCIA.mesesObra + 1);
+    const ini = PREMISSAS_REFERENCIA.mesesObra; // índice do 1º mês de operação
     expect(s.fluxoMensal.slice(0, ini).every((l) => l.parcelaLuvas === 0)).toBe(true);
     expect(s.fluxoMensal[ini]!.parcelaLuvas).toBeCloseTo(pmt, 6);
     expect(s.fluxoMensal[ini + 11]!.parcelaLuvas).toBeCloseTo(pmt, 6);
@@ -93,7 +98,10 @@ describe('Parcelamento das luvas (v3.0)', () => {
     expect(s.regime.mesReferenciaMaduro).toBe(14);
     const jurosUltima = (pmt / 1.015) * 0.015; // saldo antes da última parcela = PMT/(1+i)
     expect(s.regime.jurosFinanceirosMesMaduro).toBeCloseTo(jurosUltima, 6);
-    expect(s.regime.lucroContabilMensal).toBeCloseTo(base.regime.lucroContabilMensal - jurosUltima, 6);
+    expect(s.regime.lucroContabilMensal).toBeCloseTo(
+      base.regime.lucroContabilMensal - jurosUltima,
+      6
+    );
     // Caixa final: à vista − juros pagos
     expect(s.caixaFinalLiquidoSocios).toBeCloseTo(base.caixaFinalLiquidoSocios - juros, 4);
     // Quitado dentro do horizonte
@@ -103,16 +111,23 @@ describe('Parcelamento das luvas (v3.0)', () => {
   it('parcelas além do horizonte: saldo devedor sai no mês final e na liquidação', () => {
     const s = sim({ luvasParcelas: 60, luvasInicioParcelas: 'abertura' });
     const saldo = calcularSaldoDevedorLuvasNoMes(s.premissas, s.capex, s.premissas.horizonteMeses);
-    expect(saldo).toBeCloseTo((70000 / 60) * PADROES_CORE_ONE.mesesObra, 4);
+    expect(saldo).toBeCloseTo((70000 / 60) * PREMISSAS_REFERENCIA.mesesObra, 4);
     expect(s.dividasFinaisEmAberto).toBeCloseTo(saldo, 4);
     // Sem juros: pagar o saldo no fim deixa o caixa final igual ao à vista
     expect(s.caixaFinalLiquidoSocios).toBeCloseTo(base.caixaFinalLiquidoSocios, 4);
     const pt = calcularCurvaLiquidacao(s).find((x) => x.mes === 12)!;
-    expect(pt.dividasEmAberto).toBeCloseTo(70000 - (70000 / 60) * (12 - PADROES_CORE_ONE.mesesObra), 4);
+    expect(pt.dividasEmAberto).toBeCloseTo(
+      70000 - (70000 / 60) * (12 - PREMISSAS_REFERENCIA.mesesObra),
+      4
+    );
   });
 
   it('normalização: limites e opções válidas', () => {
-    const n = normalizarPremissas({ luvasParcelas: 7.6, luvasEntradaPct: 150, luvasInicioParcelas: 'xyz' });
+    const n = normalizarPremissas({
+      luvasParcelas: 7.6,
+      luvasEntradaPct: 150,
+      luvasInicioParcelas: 'xyz',
+    });
     expect(n.luvasParcelas).toBe(8);
     expect(n.luvasEntradaPct).toBe(100);
     expect(n.luvasInicioParcelas).toBe('assinatura');
@@ -123,7 +138,10 @@ describe('Parcelamento das luvas (v3.0)', () => {
   });
 
   it('valor final: luvas = entrada + parcelas; à vista = preço', () => {
-    expect(resumirParcelamentoLuvas(base.premissas, base.capex)).toMatchObject({ ativo: false, valorFinal: 70000 });
+    expect(resumirParcelamentoLuvas(base.premissas, base.capex)).toMatchObject({
+      ativo: false,
+      valorFinal: 70000,
+    });
     const s = sim({ luvasParcelas: 12, luvasEntradaPct: 30, luvasTaxaMensal: 1.5 });
     const r = resumirParcelamentoLuvas(s.premissas, s.capex);
     const pmt = calcularPMT(49000, 0.015, 12);
@@ -132,7 +150,8 @@ describe('Parcelamento das luvas (v3.0)', () => {
     expect(r.juros).toBeCloseTo(12 * pmt - 49000, 6);
     expect(r.acrescimoSobreAVista).toBeCloseTo(r.juros, 6);
     // o valor final é exatamente o que sai do caixa pelas luvas
-    const pagoNoFluxo = s.capex.luvasEntradaOuAvista + s.fluxoMensal.reduce((a, l) => a + l.parcelaLuvas, 0);
+    const pagoNoFluxo =
+      s.capex.luvasEntradaOuAvista + s.fluxoMensal.reduce((a, l) => a + l.parcelaLuvas, 0);
     expect(pagoNoFluxo).toBeCloseTo(r.valorFinal, 4);
   });
 
@@ -145,7 +164,11 @@ describe('Parcelamento das luvas (v3.0)', () => {
     expect(r.ativo).toBe(true);
     expect(r.valorAVista).toBeCloseTo(aVista, 6);
     expect(r.entrada).toBeCloseTo(aVista * (p.financEntradaPct / 100), 6);
-    const pmt = calcularPMT(aVista * (1 - p.financEntradaPct / 100), p.financTaxaMensal / 100, p.financPrazoMeses);
+    const pmt = calcularPMT(
+      aVista * (1 - p.financEntradaPct / 100),
+      p.financTaxaMensal / 100,
+      p.financPrazoMeses
+    );
     expect(r.valorFinal).toBeCloseTo(r.entrada + p.financPrazoMeses * pmt, 4);
     const s0 = sim({ modeloEquipamentos: 'financiado', financTaxaMensal: 0 });
     const r0 = resumirParcelamentoEquip(s0.premissas, s0.capex);
@@ -164,12 +187,20 @@ describe('Parcelamento das luvas (v3.0)', () => {
     const e = sim({ emprestimoValor: 100000 });
     const saldo = calcularSaldoDevedorPrice(100000, 0.018, 36, 14 - 3 - 1);
     expect(e.regime.jurosFinanceirosMesMaduro).toBeCloseTo(saldo * 0.018, 6);
-    expect(e.regime.lucroContabilMensal).toBeCloseTo(base.regime.lucroContabilMensal - saldo * 0.018, 6);
+    expect(e.regime.lucroContabilMensal).toBeCloseTo(
+      base.regime.lucroContabilMensal - saldo * 0.018,
+      6
+    );
     // CDC: a parcela sai do caixa maduro, mas só os juros do mês 12 de operação são despesa
     const f = sim({ modeloEquipamentos: 'financiado' });
     const p = f.premissas;
     const jurosCdc =
-      calcularSaldoDevedorPrice(f.capex.equipamentosFinanciado, p.financTaxaMensal / 100, p.financPrazoMeses, 11) *
+      calcularSaldoDevedorPrice(
+        f.capex.equipamentosFinanciado,
+        p.financTaxaMensal / 100,
+        p.financPrazoMeses,
+        11
+      ) *
       (p.financTaxaMensal / 100);
     expect(f.regime.jurosFinanceirosMesMaduro).toBeCloseTo(jurosCdc, 6);
     expect(f.regime.lucroContabilMensal).toBeCloseTo(
@@ -185,8 +216,8 @@ describe('Parcelamento das luvas (v3.0)', () => {
 
   it('rampa: 1º mês de operação = alunos da inauguração; meta no mês da rampa', () => {
     const ops = base.fluxoMensal.filter((x) => x.mesOperacao !== null);
-    expect(ops[0]!.alunos).toBe(PADROES_CORE_ONE.alunosInauguracao);
-    expect(ops[PADROES_CORE_ONE.mesesRampa - 1]!.alunos).toBe(base.regime.alunosAtivos);
-    expect(ops[PADROES_CORE_ONE.mesesRampa - 2]!.alunos).toBeLessThan(base.regime.alunosAtivos);
+    expect(ops[0]!.alunos).toBe(PREMISSAS_REFERENCIA.alunosInauguracao);
+    expect(ops[PREMISSAS_REFERENCIA.mesesRampa - 1]!.alunos).toBe(base.regime.alunosAtivos);
+    expect(ops[PREMISSAS_REFERENCIA.mesesRampa - 2]!.alunos).toBeLessThan(base.regime.alunosAtivos);
   });
 });

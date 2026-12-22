@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PADROES_CORE_ONE } from '../Site/dados/padroesCoreOne';
+import { PREMISSAS_REFERENCIA } from './fixtures/premissasReferencia';
 import type { LinhaFluxoMensal, Premissas } from '../Site/dados/tipos';
 import { simularProjeto } from '../Site/motor';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../Site/cenarios/comparador';
 
 /** v3.1 — gráficos 7 (margem de contribuição × custos fixos) e 8 (evolução dos custos fixos). */
-const sim = (v: Partial<Premissas> = {}) => simularProjeto({ ...PADROES_CORE_ONE, ...v });
+const sim = (v: Partial<Premissas> = {}) => simularProjeto({ ...PREMISSAS_REFERENCIA, ...v });
 
 const VARIANTES: [string, Partial<Premissas>][] = [
   ['padrão', {}],
@@ -19,7 +19,12 @@ const VARIANTES: [string, Partial<Premissas>][] = [
 ];
 
 const fixosDoMes = (l: LinhaFluxoMensal) =>
-  l.custoFixoImovel + l.custoFixoEquipe + l.custoFixoOutras + l.parcelaEquipamentos + l.vrgLeasing + l.parcelaLuvas;
+  l.custoFixoImovel +
+  l.custoFixoEquipe +
+  l.custoFixoOutras +
+  l.parcelaEquipamentos +
+  l.vrgLeasing +
+  l.parcelaLuvas;
 
 describe('Margem de contribuição × custos fixos (gráfico 7)', () => {
   it.each(VARIANTES)('%s: MC − fixos = retirada dos sócios em cada ponto', (_n, v) => {
@@ -56,10 +61,17 @@ describe('Evolução dos custos fixos (gráfico 8)', () => {
     for (const l of res.fluxoMensal) {
       expect(l.custoFixoImovel).toBeGreaterThanOrEqual(0);
       // custosOperacionais = predial + equipe + outras + reposição + variáveis (aluguel separado)
-      const variaveis = l.custosOperacionais - (l.custoFixoImovel - l.aluguelPago) - l.custoFixoEquipe - l.custoFixoOutras;
+      const variaveis =
+        l.custosOperacionais -
+        (l.custoFixoImovel - l.aluguelPago) -
+        l.custoFixoEquipe -
+        l.custoFixoOutras;
       if (l.fase === 'Obra') expect(variaveis).toBeCloseTo(0, 6);
       else expect(variaveis).toBeGreaterThanOrEqual(-1e-6);
-      expect(l.custosTotaisComImpostos).toBeCloseTo(fixosDoMes(l) + variaveis + l.impostosETaxas, 4);
+      expect(l.custosTotaisComImpostos).toBeCloseTo(
+        fixosDoMes(l) + variaveis + l.impostosETaxas,
+        4
+      );
     }
   });
 

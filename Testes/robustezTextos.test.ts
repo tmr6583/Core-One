@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PADROES_CORE_ONE } from '../Site/dados/padroesCoreOne';
+import { PREMISSAS_REFERENCIA } from './fixtures/premissasReferencia';
 import type { Premissas } from '../Site/dados/tipos';
 import { simularProjeto } from '../Site/motor';
 import {
@@ -11,7 +11,7 @@ import { rodarMonteCarlo } from '../Site/cenarios/monteCarlo';
 import { brlCurto } from '../Site/ui/formatadores';
 
 /** Textos do veredito e das tendências não podem vazar valores inválidos nem afirmar o oposto do cenário. */
-const sim = (v: Partial<Premissas>) => simularProjeto({ ...PADROES_CORE_ONE, ...v });
+const sim = (v: Partial<Premissas>) => simularProjeto({ ...PREMISSAS_REFERENCIA, ...v });
 
 const CENARIOS: [string, Partial<Premissas>][] = [
   ['padrão', {}],
@@ -33,7 +33,8 @@ const CENARIOS: [string, Partial<Premissas>][] = [
   ['imóvel zero', { aluguelMensal: 0, condominioIptu: 0, taxasPrediais: 0 }],
 ];
 
-const PROIBIDOS = /NaN|undefined|null|Infinity|R\$\s?-0\b|−R\$ 0\b|\b1 anos\b|\b1 meses\b|\b1 matrículas\b|— alunos|em —/;
+const PROIBIDOS =
+  /NaN|undefined|null|Infinity|R\$\s?-0\b|−R\$ 0\b|\b1 anos\b|\b1 meses\b|\b1 matrículas\b|— alunos|em —/;
 
 describe('Robustez dos textos gerados', () => {
   it.each(CENARIOS)('%s: veredito e tendências sem valores inválidos', (_n, v) => {
@@ -62,24 +63,36 @@ describe('Robustez dos textos gerados', () => {
   });
 
   it('imóvel zero: salas não citam "% do imóvel"', () => {
-    const card = gerarTendenciasResumidas(sim({ aluguelMensal: 0, condominioIptu: 0, taxasPrediais: 0 })).find(
-      (c) => c.id === 'sinergia-salas'
-    )!;
+    const card = gerarTendenciasResumidas(
+      sim({ aluguelMensal: 0, condominioIptu: 0, taxasPrediais: 0 })
+    ).find((c) => c.id === 'sinergia-salas')!;
     expect(card.resumo).toMatch(/sem custo de imóvel/);
   });
 
   it('salas só em contrato mensal: não citam ocupação por hora', () => {
-    const card = gerarTendenciasResumidas(sim({ salasContratoMensal: 4 })).find((c) => c.id === 'sinergia-salas')!;
+    const card = gerarTendenciasResumidas(sim({ salasContratoMensal: 4 })).find(
+      (c) => c.id === 'sinergia-salas'
+    )!;
     expect(card.resumo).toMatch(/contrato mensal fixo/);
     expect(card.resumo).not.toMatch(/h vendidas/);
   });
 
   it('curvas por alunos sempre contêm o empate e o maduro (marcadores visíveis)', () => {
-    for (const v of [{}, { aluguelMensal: 40000 }, { pctOcupacaoMadura: 100, limitarVagas: false }] as Partial<Premissas>[]) {
+    for (const v of [
+      {},
+      { aluguelMensal: 40000 },
+      { pctOcupacaoMadura: 100, limitarVagas: false },
+    ] as Partial<Premissas>[]) {
       const res = sim(v);
-      for (const curva of [calcularCurvaLucroPorAlunos(res), calcularCurvaMargemContribuicao(res)]) {
+      for (const curva of [
+        calcularCurvaLucroPorAlunos(res),
+        calcularCurvaMargemContribuicao(res),
+      ]) {
         const xs = curva.map((pt) => pt.alunos);
-        if (res.pontoEquilibrioAlunos !== null && res.pontoEquilibrioAlunos <= res.capacidade.lotacaoFisicaAlunos * 1.2)
+        if (
+          res.pontoEquilibrioAlunos !== null &&
+          res.pontoEquilibrioAlunos <= res.capacidade.lotacaoFisicaAlunos * 1.2
+        )
           expect(xs).toContain(res.pontoEquilibrioAlunos);
         expect(Math.max(...xs)).toBeGreaterThanOrEqual(Math.round(res.regime.alunosAtivos));
       }
@@ -88,9 +101,9 @@ describe('Robustez dos textos gerados', () => {
 
   it('histograma do Monte Carlo acompanha o horizonte e soma 100%', () => {
     for (const h of [24, 60, 120]) {
-      const mc = rodarMonteCarlo({ ...PADROES_CORE_ONE, horizonteMeses: h }, 60);
+      const mc = rodarMonteCarlo({ ...PREMISSAS_REFERENCIA, horizonteMeses: h }, 60);
       const ultimaFaixa = mc.histogramaPayback[mc.histogramaPayback.length - 2]!;
-      expect(ultimaFaixa.max).toBe(h - PADROES_CORE_ONE.mesesObra);
+      expect(ultimaFaixa.max).toBe(h - PREMISSAS_REFERENCIA.mesesObra);
       expect(mc.histogramaPayback.reduce((a, b) => a + b.pct, 0)).toBeCloseTo(1, 6);
     }
   });

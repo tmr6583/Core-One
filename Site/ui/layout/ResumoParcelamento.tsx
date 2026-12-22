@@ -8,7 +8,7 @@ export const ResumoParcelamentoPainel: React.FC<{
   resumo: ResumoParcelamento;
   dicaInativo: string;
 }> = ({ titulo, resumo, dicaInativo }) => (
-  <div className="resumo-parc" role="status" aria-live="polite">
+  <div className="resumo-parc">
     <div className="resumo-parc-tit">{titulo}</div>
     {resumo.ativo ? (
       <>
@@ -60,14 +60,18 @@ export const ResumoParcelamentoPainel: React.FC<{
 );
 
 /** Tabela da aba Investimento: luvas e equipamentos lado a lado. */
-export const TabelaParcelamentos: React.FC<{ luvas: ResumoParcelamento; equip: ResumoParcelamento }> = ({
-  luvas,
-  equip,
-}) => {
+export const TabelaParcelamentos: React.FC<{
+  luvas: ResumoParcelamento;
+  equip: ResumoParcelamento;
+}> = ({ luvas, equip }) => {
   const col = (r: ResumoParcelamento, f: (x: ResumoParcelamento) => React.ReactNode) =>
     r.ativo ? f(r) : <span style={{ color: 'var(--muted)' }}>à vista</span>;
   const jurosMes = (r: ResumoParcelamento) =>
-    r.tipo === 'leasing' ? 'embutidos no aluguel' : r.taxaMensalPct > 0 ? `${num(r.taxaMensalPct, 2)}%` : 'sem juros';
+    r.tipo === 'leasing'
+      ? 'embutidos no aluguel'
+      : r.taxaMensalPct > 0
+        ? `${num(r.taxaMensalPct, 2)}%`
+        : 'sem juros';
   const jurosPagos = (r: ResumoParcelamento) =>
     r.tipo === 'leasing' ? `VRG ${brl(r.valorResidual)}` : brl(r.juros);
   return (
@@ -94,7 +98,11 @@ export const TabelaParcelamentos: React.FC<{ luvas: ResumoParcelamento; equip: R
           <td>Parcelas</td>
           <td>{col(luvas, (r) => `${r.qtdParcelas}x de ${brl(r.parcela)}`)}</td>
           <td>
-            {col(equip, (r) => `${r.qtdParcelas}x de ${brl(r.parcela)}${r.tipo === 'leasing' ? ' (leasing)' : ''}`)}
+            {col(
+              equip,
+              (r) =>
+                `${r.qtdParcelas}x de ${brl(r.parcela)}${r.tipo === 'leasing' ? ' (leasing)' : ''}`
+            )}
           </td>
         </tr>
         <tr>

@@ -42,12 +42,12 @@ const CORES = {
 };
 
 // Rótulo de eixo X que quebra em linhas (evita o Recharts esconder categorias no PDF)
-const TickQuebrado: React.FC<{ x?: number; y?: number; payload?: { value: string | number }; largura?: number }> = ({
-  x = 0,
-  y = 0,
-  payload,
-  largura = 60,
-}) => (
+const TickQuebrado: React.FC<{
+  x?: number;
+  y?: number;
+  payload?: { value: string | number };
+  largura?: number;
+}> = ({ x = 0, y = 0, payload, largura = 60 }) => (
   <Text
     x={x}
     y={y + 4}
@@ -193,7 +193,9 @@ export const GraficoEntradasSaidas: React.FC<{ res: ResultadoCompleto; animar?: 
             ]}
           />
           <Legend
-            formatter={(v) => (v === 'receita' ? 'Entradas (Faturamento)' : 'Saídas (Custos + Impostos)')}
+            formatter={(v) =>
+              v === 'receita' ? 'Entradas (faturamento)' : 'Saídas (custos + impostos + empréstimo)'
+            }
           />
           {res.primeiroMesNoAzul !== null && (
             <ReferenceLine
@@ -230,7 +232,7 @@ export const GraficoEntradasSaidas: React.FC<{ res: ResultadoCompleto; animar?: 
   );
 };
 
-// 3. Cascata / Para Onde Vai Cada Real (DRE Maduro — Visão Econômica dos Sócios)
+// 4. Cascata / Para Onde Vai Cada Real (DRE Maduro — Visão Econômica dos Sócios)
 export const GraficoCascataDRE: React.FC<{ res: ResultadoCompleto; animar?: boolean }> = ({
   res,
   animar = true,
@@ -247,10 +249,14 @@ export const GraficoCascataDRE: React.FC<{ res: ResultadoCompleto; animar?: bool
 
   const itens = [
     { nome: 'Receita bruta', valor: r.receitaBrutaTotal, cor: CORES.verde },
-    { nome: 'Impostos e cartão', valor: -impostos, cor: CORES.ambar },
+    { nome: 'Impostos, cartão e INSS/IR pró-labore', valor: -impostos, cor: CORES.ambar },
     { nome: 'Imóvel', valor: -r.custoImovelTotal, cor: CORES.ambar },
-    { nome: 'Equipe', valor: -r.custoEquipeSemProLabore, cor: CORES.ambar },
-    { nome: 'Outras Desp.', valor: -(r.custoOutrasDespesas + variaveis), cor: CORES.ambar },
+    { nome: 'Equipe sem pró-labore', valor: -r.custoEquipeSemProLabore, cor: CORES.ambar },
+    {
+      nome: 'Outras desp. + variáveis',
+      valor: -(r.custoOutrasDespesas + variaveis),
+      cor: CORES.ambar,
+    },
     ...(r.custoEquipMensal > 0
       ? [{ nome: 'Parcela Equip.', valor: -r.custoEquipMensal, cor: CORES.roxo }]
       : []),
@@ -291,7 +297,7 @@ export const GraficoCascataDRE: React.FC<{ res: ResultadoCompleto; animar?: bool
   );
 };
 
-// 4. Raio-X por Unidade (Estúdio Integrado vs. Salas de Saúde)
+// 5. Raio-X por Unidade (Estúdio Integrado vs. Salas de Saúde)
 export const GraficoUnidades: React.FC<{ res: ResultadoCompleto; animar?: boolean }> = ({
   res,
   animar = true,
@@ -323,20 +329,39 @@ export const GraficoUnidades: React.FC<{ res: ResultadoCompleto; animar?: boolea
           />
           <Legend
             formatter={(v) =>
-              v === 'receita' ? 'Receita' : v === 'custos' ? 'Custos (Diretos + Rateio)' : 'Resultado'
+              v === 'receita'
+                ? 'Receita'
+                : v === 'custos'
+                  ? 'Custos (Diretos + Rateio)'
+                  : 'Resultado'
             }
           />
           <ReferenceLine y={0} stroke="var(--text)" />
-          <Bar dataKey="receita" fill={CORES.verde} radius={[5, 5, 0, 0]} isAnimationActive={animar} />
-          <Bar dataKey="custos" fill={CORES.ambar} radius={[5, 5, 0, 0]} isAnimationActive={animar} />
-          <Bar dataKey="resultado" fill={CORES.turquesa} radius={[5, 5, 0, 0]} isAnimationActive={animar} />
+          <Bar
+            dataKey="receita"
+            fill={CORES.verde}
+            radius={[5, 5, 0, 0]}
+            isAnimationActive={animar}
+          />
+          <Bar
+            dataKey="custos"
+            fill={CORES.ambar}
+            radius={[5, 5, 0, 0]}
+            isAnimationActive={animar}
+          />
+          <Bar
+            dataKey="resultado"
+            fill={CORES.turquesa}
+            radius={[5, 5, 0, 0]}
+            isAnimationActive={animar}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>
   );
 };
 
-// 5. Core One vs. Renda Fixa Líquida (Evolução Patrimonial)
+// 12. Core One vs. Renda Fixa Líquida (Evolução Patrimonial)
 export const GraficoRendaFixa: React.FC<{ res: ResultadoCompleto; animar?: boolean }> = ({
   res,
   animar = true,
@@ -364,7 +389,9 @@ export const GraficoRendaFixa: React.FC<{ res: ResultadoCompleto; animar?: boole
             labelFormatter={(m) => `Mês ${m}`}
             formatter={(value: number, name: string) => [
               brl(value),
-              name === 'patrimonioNegocio' ? 'Patrimônio acumulado Core One' : 'Mesmo dinheiro na Renda Fixa (líq. IR)',
+              name === 'patrimonioNegocio'
+                ? 'Patrimônio acumulado Core One'
+                : 'Mesmo dinheiro na Renda Fixa (líq. IR)',
             ]}
           />
           <Legend
@@ -397,7 +424,7 @@ export const GraficoRendaFixa: React.FC<{ res: ResultadoCompleto; animar?: boole
   );
 };
 
-// 6. Evolução de Alunos e Limites Físicos
+// 10. Evolução de Alunos e Limites Físicos
 export const GraficoAlunosLimites: React.FC<{ res: ResultadoCompleto; animar?: boolean }> = ({
   res,
   animar = true,
@@ -479,7 +506,7 @@ export const GraficoAlunosLimites: React.FC<{ res: ResultadoCompleto; animar?: b
   );
 };
 
-// 7. Gráfico Tornado — O Que Mais Mexe no Lucro (±10%)
+// 14. Gráfico Tornado — O Que Mais Mexe na Retirada dos Sócios (±10%)
 export const GraficoTornado: React.FC<{ itens: ItemTornado[]; animar?: boolean }> = ({
   itens,
   animar = true,
@@ -514,15 +541,25 @@ export const GraficoTornado: React.FC<{ itens: ItemTornado[]; animar?: boolean }
           />
           <Legend formatter={(v) => (v === 'deltaMenos10' ? 'Premissa −10%' : 'Premissa +10%')} />
           <ReferenceLine x={0} stroke="var(--text)" />
-          <Bar dataKey="deltaMenos10" fill={CORES.ambar} radius={[4, 4, 4, 4]} isAnimationActive={animar} />
-          <Bar dataKey="deltaMais10" fill={CORES.turquesa} radius={[4, 4, 4, 4]} isAnimationActive={animar} />
+          <Bar
+            dataKey="deltaMenos10"
+            fill={CORES.ambar}
+            radius={[4, 4, 4, 4]}
+            isAnimationActive={animar}
+          />
+          <Bar
+            dataKey="deltaMais10"
+            fill={CORES.turquesa}
+            radius={[4, 4, 4, 4]}
+            isAnimationActive={animar}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>
   );
 };
 
-// 8. Comparador de Cenários (Pessimista × Base × Otimista)
+// 15. Comparador de Cenários (Pessimista × Base × Otimista)
 export const GraficoComparadorCenarios: React.FC<{
   pessimista: ResultadoCompleto;
   base: ResultadoCompleto;
@@ -557,7 +594,11 @@ export const GraficoComparadorCenarios: React.FC<{
             labelFormatter={(m) => `Mês ${m} do contrato`}
             formatter={(value: number, name: string) => [
               brl(value),
-              name === 'pessimista' ? 'Pessimista' : name === 'otimista' ? 'Otimista' : 'Cenário Base',
+              name === 'pessimista'
+                ? 'Pessimista'
+                : name === 'otimista'
+                  ? 'Otimista'
+                  : 'Cenário Base',
             ]}
           />
           <Legend
@@ -596,7 +637,7 @@ export const GraficoComparadorCenarios: React.FC<{
   );
 };
 
-// 9 (Sugestão 1). Queima de Caixa Mensal (Cash Burn até a virada)
+// 3. Queima de Caixa Mensal (Cash Burn até a virada)
 export const GraficoCashBurn: React.FC<{ res: ResultadoCompleto; animar?: boolean }> = ({
   res,
   animar = true,
@@ -645,7 +686,7 @@ export const GraficoCashBurn: React.FC<{ res: ResultadoCompleto; animar?: boolea
   );
 };
 
-// 10 (Sugestão 2). Histograma de Tempo para Recuperar (Monte Carlo)
+// 16. Histograma de Tempo para Recuperar (Monte Carlo)
 export const GraficoHistogramaPayback: React.FC<{
   mc: ResultadoMonteCarlo;
   paybackDesejadoMeses: number;
@@ -686,10 +727,7 @@ export const GraficoHistogramaPayback: React.FC<{
           />
           <Bar dataKey="pct" radius={[6, 6, 0, 0]} isAnimationActive={animar}>
             {dados.map((d, idx) => (
-              <Cell
-                key={idx}
-                fill={d.cor}
-              />
+              <Cell key={idx} fill={d.cor} />
             ))}
           </Bar>
         </BarChart>
@@ -698,7 +736,7 @@ export const GraficoHistogramaPayback: React.FC<{
   );
 };
 
-// 11 (Sugestão 3). Curva de Lucro por Número de Alunos (Margem de Segurança)
+// 6. Curva da Retirada dos Sócios por Número de Alunos (Margem de Segurança)
 export const GraficoLucroPorAlunos: React.FC<{
   pontos: PontoLucroAlunos[];
   res: ResultadoCompleto;
@@ -722,7 +760,7 @@ export const GraficoLucroPorAlunos: React.FC<{
           <Tooltip
             contentStyle={tooltipStyle}
             labelFormatter={(n) => `${n} alunos ativos`}
-            formatter={(value: number) => [brl(value), 'Lucro mensal de caixa']}
+            formatter={(value: number) => [brl(value), 'Retirada mensal dos sócios']}
           />
           <ReferenceLine y={0} stroke="var(--text)" strokeWidth={1.3} />
           {res.pontoEquilibrioAlunos !== null && (
@@ -798,7 +836,13 @@ const TooltipLista: React.FC<{ titulo: string; itens: ItemTooltip[] }> = ({ titu
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {it.cor && (
             <span
-              style={{ width: 9, height: 9, borderRadius: 2, background: it.cor, display: 'inline-block' }}
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: 2,
+                background: it.cor,
+                display: 'inline-block',
+              }}
             />
           )}
           {it.rotulo}
@@ -809,7 +853,7 @@ const TooltipLista: React.FC<{ titulo: string; itens: ItemTooltip[] }> = ({ titu
   </div>
 );
 
-// 8. Evolução dos Custos Fixos (mês a mês, 60 meses)
+// 8. Evolução dos Custos Fixos (mês a mês)
 export const GraficoCustosFixos: React.FC<{ res: ResultadoCompleto; animar?: boolean }> = ({
   res,
   animar = true,
@@ -827,7 +871,9 @@ export const GraficoCustosFixos: React.FC<{ res: ResultadoCompleto; animar?: boo
     { chave: 'imovel', nome: 'Imóvel (aluguel + condomínio/IPTU)' },
     { chave: 'equipe', nome: 'Equipe (sem pró-labore)' },
     { chave: 'outras', nome: 'Outras despesas + reposição' },
-    ...(temParcelas ? [{ chave: 'parcelas' as const, nome: 'Parcelas (equip./emprést./luvas)' }] : []),
+    ...(temParcelas
+      ? [{ chave: 'parcelas' as const, nome: 'Parcelas (equip./emprést./luvas)' }]
+      : []),
   ];
   const mesAbertura = Math.max(0, Math.round(res.premissas.mesesObra)) + 1;
 
@@ -922,7 +968,10 @@ export const GraficoMargemContribuicao: React.FC<{
   const maduro = Math.round(res.regime.alunosAtivos);
   const maxAlunos = pontos.length ? pontos[pontos.length - 1]!.alunos : 0;
   const passoTick = maxAlunos > 200 ? 25 : maxAlunos > 80 ? 20 : 10;
-  const ticksAlunos = Array.from({ length: Math.floor(maxAlunos / passoTick) + 1 }, (_, i) => i * passoTick);
+  const ticksAlunos = Array.from(
+    { length: Math.floor(maxAlunos / passoTick) + 1 },
+    (_, i) => i * passoTick
+  );
 
   return (
     <div className="chart-wrap">
@@ -954,7 +1003,9 @@ export const GraficoMargemContribuicao: React.FC<{
               const d = payload[0]!.payload as PontoMargemContribuicao;
               const itens: ItemTooltip[] = [
                 { rotulo: 'MC do estúdio', valor: d.mcEstudio },
-                ...(temSalas ? [{ rotulo: 'MC das salas', valor: d.mcSalas, cor: CORES_CUSTO.equipe }] : []),
+                ...(temSalas
+                  ? [{ rotulo: 'MC das salas', valor: d.mcSalas, cor: CORES_CUSTO.equipe }]
+                  : []),
                 { rotulo: 'MC total', valor: d.mcTotal, cor: CORES_CUSTO.imovel },
                 { rotulo: '(−) Custos fixos', valor: d.custosFixos, cor: CORES_CUSTO.outras },
                 { rotulo: 'Sobra = retirada dos sócios', valor: d.sobra, destaque: true },
@@ -1057,12 +1108,14 @@ export const GraficoOcupacaoSalas: React.FC<{
             labelFormatter={(v) => `Ocupação das salas: ${v}%`}
             formatter={(value: number, name: string) => [
               name === 'lucroMensal' ? brl(value) : `${value} alunos`,
-              name === 'lucroMensal' ? 'Lucro mensal maduro' : 'Alunos p/ empatar',
+              name === 'lucroMensal' ? 'Retirada mensal madura dos sócios' : 'Alunos p/ empatar',
             ]}
           />
           <Legend
             formatter={(v) =>
-              v === 'lucroMensal' ? 'Lucro Mensal (R$)' : 'Alunos p/ Empatar (eixo dir.)'
+              v === 'lucroMensal'
+                ? 'Retirada mensal dos sócios (R$)'
+                : 'Alunos p/ Empatar (eixo dir.)'
             }
           />
           <ReferenceLine
@@ -1100,7 +1153,7 @@ export const GraficoOcupacaoSalas: React.FC<{
   );
 };
 
-// 13 (Sugestão 5). Composição do Investimento Inicial (Para Onde Vai o Cheque)
+// 11. Composição do Investimento Inicial (Para Onde Vai o Cheque)
 export const GraficoComposicaoInvestimento: React.FC<{
   res: ResultadoCompleto;
   animar?: boolean;
@@ -1145,7 +1198,11 @@ export const GraficoComposicaoInvestimento: React.FC<{
   return (
     <div className="chart-wrap-tall">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={itens} layout="vertical" margin={{ top: 10, right: 24, left: 12, bottom: 4 }}>
+        <BarChart
+          data={itens}
+          layout="vertical"
+          margin={{ top: 10, right: 24, left: 12, bottom: 4 }}
+        >
           <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" />
           <XAxis
             type="number"
@@ -1179,7 +1236,7 @@ export const GraficoComposicaoInvestimento: React.FC<{
   );
 };
 
-// 14 (Sugestão 6). Se Precisar Fechar Antes do Fim (Downside / Liquidação)
+// 13. Se Precisar Fechar Antes do Fim (Downside / Liquidação)
 export const GraficoLiquidacao: React.FC<{
   pontos: PontoLiquidacao[];
   animar?: boolean;
@@ -1217,7 +1274,12 @@ export const GraficoLiquidacao: React.FC<{
             }
           />
           <ReferenceLine y={0} stroke="var(--text)" strokeWidth={1.3} />
-          <Bar dataKey="resultadoSeFechar" fill={CORES.verde} radius={[5, 5, 0, 0]} isAnimationActive={animar}>
+          <Bar
+            dataKey="resultadoSeFechar"
+            fill={CORES.verde}
+            radius={[5, 5, 0, 0]}
+            isAnimationActive={animar}
+          >
             {pontos.map((d, idx) => (
               <Cell key={idx} fill={d.resultadoSeFechar >= 0 ? CORES.verde : CORES.vermelho} />
             ))}
@@ -1237,15 +1299,12 @@ export const GraficoLiquidacao: React.FC<{
   );
 };
 
-// 15 (Sugestão 9). Sensibilidade do Aluguel e Condomínio
+// 17. Sensibilidade do Aluguel e Condomínio
 export const GraficoSensibilidadeImovel: React.FC<{
   itens: PontoSensibilidadeImovel[];
   animar?: boolean;
 }> = ({ itens, animar = true }) => {
-  const dados = itens.map((it) => ({
-    ...it,
-    paybackExibicao: it.paybackMeses,
-  }));
+  const dados = itens;
 
   return (
     <div className="chart-wrap">
@@ -1282,7 +1341,9 @@ export const GraficoSensibilidadeImovel: React.FC<{
           />
           <Legend
             formatter={(v) =>
-              v === 'lucroMensal' ? 'Retirada mensal madura dos sócios (R$)' : 'Payback em meses (eixo dir.)'
+              v === 'lucroMensal'
+                ? 'Retirada mensal madura dos sócios (R$)'
+                : 'Payback em meses (eixo dir.)'
             }
           />
           <Bar
@@ -1295,7 +1356,7 @@ export const GraficoSensibilidadeImovel: React.FC<{
           <Line
             yAxisId="right"
             type="monotone"
-            dataKey="paybackExibicao"
+            dataKey="paybackMeses"
             stroke={CORES.vermelho}
             strokeWidth={2.5}
             dot={{ r: 4 }}

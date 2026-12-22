@@ -2,7 +2,15 @@ import React from 'react';
 import { AlertTriangle, CheckCircle2, Sparkles, XCircle } from 'lucide-react';
 import type { VereditoExecutivo } from '../../cenarios/geradorTendencias';
 import type { Premissas, ResultadoCompleto } from '../../dados/tipos';
-import { brl, brl2, mesesTxt, num, pct } from '../formatadores';
+import {
+  brl,
+  brl2,
+  DEFINICAO_PONTO_EQUILIBRIO,
+  mesesTxt,
+  NOTA_RETORNO_SOCIOS,
+  num,
+  pct,
+} from '../formatadores';
 
 interface Props {
   resultado: ResultadoCompleto;
@@ -19,7 +27,9 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
       ? (regime.alunosAtivos / capacidade.lotacaoMaximaAlunos) * 100
       : p.pctOcupacaoMadura;
 
-  const linhaMadura = resultado.fluxoMensal.find((l) => l.mesContrato === regime.mesReferenciaMaduro);
+  const linhaMadura = resultado.fluxoMensal.find(
+    (l) => l.mesContrato === regime.mesReferenciaMaduro
+  );
   const parcelaEmpMadura = regime.custoEmprestimoMensal;
   const parcelaEquip = regime.custoEquipMensal;
   const parcelaLuvasMadura = linhaMadura?.parcelaLuvas ?? 0;
@@ -31,10 +41,40 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
     },
     { soma: 0, mes: 0 }
   );
-  const folhaCltElegivel = Math.max(0, regime.folhaElegivelFatorR - regime.proLaboreAplicado);
+  const folhaCltElegivel = regime.folhaCltElegivel;
   const lucroBrutoReceita = regime.receitaBrutaTotal;
   const totalRecebidoSocios = rendaFixa.totalAportadoSocios + resultado.caixaFinalLiquidoSocios;
   const desembolsoBolsoDia0 = Math.max(0, capex.capexImediatoAbertura - p.emprestimoValor);
+  const excessoEmprestimo = Math.max(0, p.emprestimoValor - capex.capexImediatoAbertura);
+  // Último mês com parcela de equipamento: se anterior ao mês maduro, o CDC/leasing já quitou
+  const ultimoMesEquip = resultado.fluxoMensal.reduce(
+    (m, l) => (l.parcelaEquipamentos > 0 ? Math.max(m, l.mesContrato) : m),
+    0
+  );
+  const partesParcelas: string[] = [];
+  if (parcelaEquip > 0) {
+    partesParcelas.push(
+      `Equip. ${brl(parcelaEquip)} (${p.modeloEquipamentos === 'leasing' ? p.leasingPrazoMeses : p.financPrazoMeses}x)`
+    );
+  } else if (ultimoMesEquip > 0 && ultimoMesEquip < regime.mesReferenciaMaduro) {
+    partesParcelas.push(`Equip. quitado no mês ${ultimoMesEquip}`);
+  }
+  if (parcelaEmpMadura > 0) {
+    partesParcelas.push(`Emprést. ${brl(parcelaEmpMadura)} (${p.emprestimoPrazoMeses}x)`);
+  }
+  if (parcelaLuvasMadura > 0) {
+    partesParcelas.push(`Luvas ${brl(capex.parcelaLuvasMensal)} (${p.luvasParcelas}x)`);
+  }
+  const textoPicoParcelas =
+    picoParcelasLinha.soma > totalParcelasMaduro + 1
+      ? ` Pico inicial: ${brl(picoParcelasLinha.soma)}/mês (M${picoParcelasLinha.mes}).`
+      : '';
+  const hintParcelas =
+    partesParcelas.length > 0
+      ? `${partesParcelas.join(' · ')}.${textoPicoParcelas}`
+      : picoParcelasLinha.soma > 0
+        ? `Sem parcelas no mês maduro.${textoPicoParcelas}`
+        : 'Sem parcelas ativas (aquisição 100% à vista).';
   const alunosEsperados = Math.round(regime.alunosAtivos);
   const textoSalas =
     p.numSalas > 0
@@ -76,7 +116,8 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
             <span style={{ fontSize: '0.55em', fontWeight: 500, color: 'var(--muted)' }}>/mês</span>
           </span>
           <span className="kpi-hint">
-            Margem {pct(regime.margemRetiradaSociosPct)} · {num(Math.round(regime.alunosAtivos))} alunos
+            Margem {pct(regime.margemRetiradaSociosPct)} · {num(Math.round(regime.alunosAtivos))}{' '}
+            alunos
             {regime.proLaboreAplicado > 0
               ? ` (PJ ${brl(regime.resultadoCaixaMensal)} + pró-labore total ${brl(regime.proLaboreAplicado)}, líq. ${brl(regime.proLaboreAplicado - regime.encargosProLaboreMensal)})`
               : ''}
@@ -85,7 +126,8 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
               : ''}
           </span>
           <span className="kpi-hint">
-            Base: receita {brl(lucroBrutoReceita)} · OPEX fixo {brl(regime.opexFixoMensal)} · Simples {pct(regime.aliquotaSimplesEfetiva)}.
+            Base: receita {brl(lucroBrutoReceita)} · OPEX fixo {brl(regime.opexFixoMensal)} ·
+            Simples {pct(regime.aliquotaSimplesEfetiva)}.
           </span>
           <span className="kpi-hint">
             <strong>Premissa:</strong> {baseCenario}.
@@ -111,15 +153,19 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
             />
           </div>
           <span className="kpi-hint">
-            Lotação física {capacidade.lotacaoFisicaAlunos} · prática {capacidade.lotacaoMaximaAlunos} (
-            {resultado.premissas.aproveitamentoGradePct}% da grade) ·{' '}
+            Lotação física {capacidade.lotacaoFisicaAlunos} · prática{' '}
+            {capacidade.lotacaoMaximaAlunos} ({resultado.premissas.aproveitamentoGradePct}% da
+            grade) ·{' '}
             {resultado.pontoEquilibrioPctVagas !== null
               ? `equilíbrio ${pct(resultado.pontoEquilibrioPctVagas, 0)} da prática`
               : 'sem equilíbrio com estas premissas'}
           </span>
           <span className="kpi-hint">
-            Base: fixos {brl(regime.opexFixoMensal)}/mês · ticket líq. {brl(capacidade.ticketMedioLiquido)}.
-            Menor nº de alunos p/ retirada ≥ R$ 0 (c/ pró-labore).
+            Base: fixos {brl(regime.opexFixoMensal)}/mês · ticket líq.{' '}
+            {brl(capacidade.ticketMedioLiquido)}.
+          </span>
+          <span className="kpi-hint">
+            <strong>Definição:</strong> {DEFINICAO_PONTO_EQUILIBRIO}.
           </span>
           <span className="kpi-hint">
             <strong>Premissa:</strong> meta {num(alunosEsperados)} alunos · salas {textoSalas}.
@@ -134,7 +180,8 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
             <strong>{brl(resultado.capitalTotalRecomendado)}</strong>
           </span>
           <span className="kpi-hint">
-            Base: abertura {brl(capex.capexImediatoAbertura)} + giro {brl(resultado.capitalGiroNecessario)}
+            Base: abertura {brl(capex.capexImediatoAbertura)} + giro{' '}
+            {brl(resultado.capitalGiroNecessario)}
             {p.emprestimoValor > 0 ? ` − emprést. ${brl(p.emprestimoValor)}` : ''}
             {` · reserva (${p.reservaSegurancaMeses}m): ${brl(resultado.reservaSegurancaValor)}.`}
           </span>
@@ -150,14 +197,15 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
             {resultado.paybackSociosAssinatura !== null
               ? `${resultado.paybackSociosAssinatura} meses desde a assinatura (${p.mesesObra}m de obra)`
               : `Horizonte analisado: ${p.horizonteMeses} meses`}
-            {' · '}Capital: <strong>{brl(resultado.exposicaoMaximaCaixa)}</strong> · Caixa M{p.horizonteMeses}:{' '}
+            {' · '}Capital: <strong>{brl(resultado.exposicaoMaximaCaixa)}</strong> · Caixa M
+            {p.horizonteMeses}:{' '}
             <strong className={resultado.caixaFinalLiquidoSocios >= 0 ? 'pos' : 'neg'}>
               {brl(resultado.caixaFinalLiquidoSocios)}
             </strong>
           </span>
           <span className="kpi-hint">
             Payback descontado (Renda Fixa líq.):{' '}
-            <strong>{mesesTxt(resultado.paybackDescontadoOperacao)}</strong>.
+            <strong>{mesesTxt(resultado.paybackDescontadoOperacao)}</strong> ({NOTA_RETORNO_SOCIOS})
           </span>
           <span className="kpi-hint">
             <strong>Premissa:</strong> {baseCenario}.
@@ -168,11 +216,18 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
           <span className="kpi-label">Core One vs. Renda Fixa & Risco</span>
           <span
             className={`kpi-valor tabular ${rendaFixa.ganhoAcimaRendaFixaHoje >= 0 ? 'pos' : 'neg'}`}
+            title={resultado.observacaoTirSocios ?? undefined}
           >
-            {resultado.tirAnualSocios !== null ? `${pct(resultado.tirAnualSocios)} a.a.` : 'Sem TIR'}
+            {resultado.tirAnualSocios !== null
+              ? `${pct(resultado.tirAnualSocios)} a.a.`
+              : 'Sem TIR'}
           </span>
+          {resultado.tirAnualSocios === null && resultado.observacaoTirSocios && (
+            <span className="kpi-hint">TIR sócios: {resultado.observacaoTirSocios}</span>
+          )}
           <span className="kpi-hint">
-            {rendaFixa.ganhoAcimaRendaFixaHoje >= 0 ? 'Acima' : 'Abaixo'} da Renda Fixa ({pct(rendaFixa.taxaLiquidaEquivalenteAnual)} líq.):{' '}
+            {rendaFixa.ganhoAcimaRendaFixaHoje >= 0 ? 'Acima' : 'Abaixo'} da Renda Fixa (
+            {pct(rendaFixa.taxaLiquidaEquivalenteAnual)} líq.):{' '}
             {rendaFixa.ganhoAcimaRendaFixaHoje >= 0 ? '+' : ''}
             {brl(rendaFixa.ganhoAcimaRendaFixaHoje)} · VPL {p.taxaDescontoRiscoAnual}%:{' '}
             <strong className={resultado.vplRiscoEmpreendedor >= 0 ? 'pos' : 'neg'}>
@@ -194,19 +249,25 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
       <div className="kpi-grid">
         <div className="kpi-card">
           <span className="kpi-label">
-            {p.emprestimoValor > 0 ? 'Desembolso do Bolso (Dia 0)' : 'Desembolso de Abertura (Dia 0)'}
+            {p.emprestimoValor > 0
+              ? 'Desembolso do Bolso (Dia 0)'
+              : 'Desembolso de Abertura (Dia 0)'}
           </span>
           <span className="kpi-valor tabular">{brl(desembolsoBolsoDia0)}</span>
           <span className="kpi-hint">
-            {p.emprestimoValor > 0
-              ? `Abertura bruta ${brl(capex.capexImediatoAbertura)} − Emprést. ${brl(p.emprestimoValor)}. `
-              : ''}
+            {excessoEmprestimo > 0
+              ? `Empréstimo excede a abertura em ${brl(excessoEmprestimo)} (vira caixa inicial). `
+              : p.emprestimoValor > 0
+                ? `Abertura bruta ${brl(capex.capexImediatoAbertura)} − Emprést. ${brl(p.emprestimoValor)}. `
+                : ''}
             Obra {brl(capex.obraTotal)} + equip. {brl(capex.equipamentosEntradaOuAvista)} + luvas{' '}
-            {brl(capex.luvasEntradaOuAvista)} + frete/pré-op {brl(capex.freteLicencas + capex.custosPreOperacionais)}
+            {brl(capex.luvasEntradaOuAvista)} + frete/pré-op{' '}
+            {brl(capex.freteLicencas + capex.custosPreOperacionais)}
             {capex.caucaoValor > 0 ? ` + caução ${brl(capex.caucaoValor)}` : ''}.
           </span>
           <span className="kpi-hint">
-            <strong>Premissa:</strong> inaugura c/ {num(p.alunosInauguracao)} alunos · meta {baseCenario}.
+            <strong>Premissa:</strong> inaugura c/ {num(p.alunosInauguracao)} alunos · meta{' '}
+            {baseCenario}.
           </span>
         </div>
 
@@ -217,11 +278,9 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
           </span>
           <span className="kpi-hint">
             Cada R$ 1 aportado retorna{' '}
-            <strong>
-              {resultado.moicSocios !== null ? brl2(resultado.moicSocios) : '—'}
-            </strong>{' '}
-            em {p.horizonteMeses}m (aportado {brl(rendaFixa.totalAportadoSocios)} · saldo+aportes{' '}
-            {brl(totalRecebidoSocios)}).
+            <strong>{resultado.moicSocios !== null ? brl2(resultado.moicSocios) : '—'}</strong> em{' '}
+            {p.horizonteMeses}m (aportado {brl(rendaFixa.totalAportadoSocios)} · saldo+aportes{' '}
+            {brl(totalRecebidoSocios)}); {NOTA_RETORNO_SOCIOS}
           </span>
           <span className="kpi-hint">
             <strong>Premissa:</strong> {baseCenario}.
@@ -234,11 +293,7 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
             {brl(totalParcelasMaduro)}
             <span style={{ fontSize: '0.55em', fontWeight: 500, color: 'var(--muted)' }}>/mês</span>
           </span>
-          <span className="kpi-hint">
-            {totalParcelasMaduro > 0 || picoParcelasLinha.soma > 0
-              ? `Equip. ${brl(parcelaEquip)} (${p.modeloEquipamentos === 'leasing' ? p.leasingPrazoMeses : p.financPrazoMeses}x) · Emprést. ${brl(parcelaEmpMadura)} (${p.emprestimoPrazoMeses}x)${capex.parcelaLuvasMensal > 0 ? ` · Luvas ${brl(capex.parcelaLuvasMensal)} (${p.luvasParcelas}x)` : ''}.${picoParcelasLinha.soma > totalParcelasMaduro + 1 ? ` Pico inicial: ${brl(picoParcelasLinha.soma)}/mês (M${picoParcelasLinha.mes}).` : ''}`
-              : 'Sem parcelas ativas (aquisição 100% à vista).'}
-          </span>
+          <span className="kpi-hint">{hintParcelas}</span>
           <span className="kpi-hint">
             <strong>Premissa:</strong> {baseCenario}.
           </span>
@@ -264,7 +319,11 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-label">Fator R & Imposto Efetivo</span>
+          <span className="kpi-label">
+            {p.modoSimples === 'manual'
+              ? 'Alíquota manual do Simples'
+              : 'Fator R & Imposto Efetivo'}
+          </span>
           <span
             className={`kpi-valor tabular ${regime.anexoSimples === 'III' && regime.retiradaTotalSociosMensal > 0 ? 'pos' : ''}`}
           >
@@ -272,11 +331,12 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
           </span>
           <span className="kpi-hint">
             Anexo {regime.anexoSimples} ({pct(regime.aliquotaSimplesEfetiva)}) · CLT elegível{' '}
-            {brl(folhaCltElegivel)} + <strong>pró-labore total {brl(regime.proLaboreAplicado)}</strong>
+            {brl(folhaCltElegivel)} +{' '}
+            <strong>pró-labore total {brl(regime.proLaboreAplicado)}</strong>
             {regime.proLaboreAplicado > 0
               ? ` (INSS/IR ${brl(regime.encargosProLaboreMensal)})`
-              : ''}{' '}
-            (meta ≥ 28%).
+              : ''}
+            {p.modoSimples === 'manual' ? '.' : ' (meta ≥ 28%).'}
           </span>
           <span className="kpi-hint">
             <strong>Premissa:</strong> {baseCenario}.
@@ -288,21 +348,26 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
       <div className="strip-bar no-print">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <span className="badge badge-doc">
-            {pct(resultado.maturidadeDados.capexDocumentadoPct, 0)} do CAPEX apoiado em documentos/regras fechadas
+            {pct(resultado.maturidadeDados.capexDocumentadoPct, 0)} do CAPEX apoiado em
+            documentos/regras fechadas
           </span>
           <span style={{ color: 'var(--muted)' }}>
-            Faturamento maduro: <strong style={{ color: 'var(--text)' }}>{brl(regime.receitaBrutaTotal)}/mês</strong>{' '}
-            (Estúdio {brl(regime.receitaBrutaStudio)} + Salas {brl(regime.sublocacao.receitaBrutaTotal)}) ·{' '}
-            Ticket líq. <strong style={{ color: 'var(--text)' }}>{brl(capacidade.ticketMedioLiquido)}</strong>
+            Faturamento maduro:{' '}
+            <strong style={{ color: 'var(--text)' }}>{brl(regime.receitaBrutaTotal)}/mês</strong>{' '}
+            (Estúdio {brl(regime.receitaBrutaStudio)} + Salas{' '}
+            {brl(regime.sublocacao.receitaBrutaTotal)}) · Ticket líq.{' '}
+            <strong style={{ color: 'var(--text)' }}>{brl(capacidade.ticketMedioLiquido)}</strong>
           </span>
         </div>
         <span style={{ color: 'var(--muted)', fontSize: 12 }}>
-          Aluguel: <strong style={{ color: 'var(--text)' }}>{brl2(resultado.aluguelPorM2)}/m²</strong> ·{' '}
-          Simples: <strong>Anexo {regime.anexoSimples}</strong> ({pct(regime.aliquotaSimplesEfetiva)}) ·{' '}
-          Fator R: <strong>{pct(regime.fatorR)}</strong>
+          Aluguel:{' '}
+          <strong style={{ color: 'var(--text)' }}>{brl2(resultado.aluguelPorM2)}/m²</strong> ·{' '}
+          Simples: <strong>Anexo {regime.anexoSimples}</strong> (
+          {pct(regime.aliquotaSimplesEfetiva)}) · Fator R: <strong>{pct(regime.fatorR)}</strong>
           {regime.proLaboreAplicado > 0 && (
             <>
-              {' · '}Pró-labore total: <strong style={{ color: 'var(--text)' }}>{brl(regime.proLaboreAplicado)}/mês</strong>
+              {' · '}Pró-labore total:{' '}
+              <strong style={{ color: 'var(--text)' }}>{brl(regime.proLaboreAplicado)}/mês</strong>
             </>
           )}
         </span>
@@ -314,10 +379,14 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
             <Sparkles size={17} color="var(--accent)" />
             <span>
               <strong>Oportunidade Tributária (Fator R):</strong> o estúdio está no{' '}
-              <strong>Anexo V</strong> ({pct(regime.aliquotaSimplesEfetiva)}). Um pró-labore total de{' '}
-              <strong>{brl(Math.ceil(otimizacaoFatorR.proLaboreSugerido / 100) * 100)}/mês</strong> ({otimizacaoFatorR.numSociosAssumido} sócios) migra para o{' '}
-              <strong>Anexo III</strong>, poupando ~<strong>{brl(otimizacaoFatorR.economiaImpostoMensal)}/mês</strong>{' '}
-              (ganho líquido de +{brl(otimizacaoFatorR.ganhoLiquidoMensalSocios)}/mês após INSS de {brl(otimizacaoFatorR.custoInssProLaboreMensal)} e IR de {brl(otimizacaoFatorR.custoIrpfProLaboreMensal)}).
+              <strong>Anexo V</strong> ({pct(regime.aliquotaSimplesEfetiva)}). Um pró-labore total
+              de{' '}
+              <strong>{brl(Math.ceil(otimizacaoFatorR.proLaboreSugerido / 100) * 100)}/mês</strong>{' '}
+              ({otimizacaoFatorR.numSociosAssumido} sócios) migra para o <strong>Anexo III</strong>,
+              poupando ~<strong>{brl(otimizacaoFatorR.economiaImpostoMensal)}/mês</strong> (ganho
+              líquido de +{brl(otimizacaoFatorR.ganhoLiquidoMensalSocios)}/mês após INSS de{' '}
+              {brl(otimizacaoFatorR.custoInssProLaboreMensal)} e IR de{' '}
+              {brl(otimizacaoFatorR.custoIrpfProLaboreMensal)}).
             </span>
           </div>
           <button
@@ -339,7 +408,8 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Sparkles size={17} color="var(--warn)" />
             <span>
-              <strong>Análise Tributária (Fator R — Anexo V):</strong> {otimizacaoFatorR.motivoNaoAtiva}
+              <strong>Análise Tributária (Fator R — Anexo V):</strong>{' '}
+              {otimizacaoFatorR.motivoNaoAtiva}
             </span>
           </div>
         </div>

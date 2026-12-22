@@ -52,15 +52,28 @@ export function calcularParcelamentoLuvas(p: Premissas): ParcelamentoLuvas {
   const luvas = Math.max(0, p.luvas);
   const n = Math.round(p.luvasParcelas);
   if (!(luvas > 0) || n <= 0) {
-    return { entradaOuAvista: luvas, parcelado: 0, parcelaMensal: 0, mesPrimeiraParcela: null, jurosTotais: 0 };
+    return {
+      entradaOuAvista: luvas,
+      parcelado: 0,
+      parcelaMensal: 0,
+      mesPrimeiraParcela: null,
+      jurosTotais: 0,
+    };
   }
   const entrada = luvas * (Math.min(100, Math.max(0, p.luvasEntradaPct)) / 100);
   const parcelado = Math.max(0, luvas - entrada);
   if (!(parcelado > 0)) {
-    return { entradaOuAvista: luvas, parcelado: 0, parcelaMensal: 0, mesPrimeiraParcela: null, jurosTotais: 0 };
+    return {
+      entradaOuAvista: luvas,
+      parcelado: 0,
+      parcelaMensal: 0,
+      mesPrimeiraParcela: null,
+      jurosTotais: 0,
+    };
   }
   const parcelaMensal = calcularPMT(parcelado, p.luvasTaxaMensal / 100, n);
-  const mesPrimeiraParcela = p.luvasInicioParcelas === 'abertura' ? Math.max(0, p.mesesObra) + 1 : 1;
+  const mesPrimeiraParcela =
+    p.luvasInicioParcelas === 'abertura' ? Math.max(0, p.mesesObra) + 1 : 1;
   return {
     entradaOuAvista: entrada,
     parcelado,
@@ -217,7 +230,11 @@ export function calcularSaldoDevedorEmprestimoNoMes(p: Premissas, mesContrato: n
 }
 
 /** Parcela das luvas paga no mês do contrato informado (0 quando à vista ou fora do prazo). */
-export function calcularParcelaLuvasNoMes(p: Premissas, capex: DetalheCapex, mesContrato: number): number {
+export function calcularParcelaLuvasNoMes(
+  p: Premissas,
+  capex: DetalheCapex,
+  mesContrato: number
+): number {
   const ini = capex.mesPrimeiraParcelaLuvas;
   if (ini === null || !(capex.luvasParcelado > 0)) return 0;
   const n = Math.round(p.luvasParcelas);
@@ -285,7 +302,10 @@ export function resumirParcelamentoEquip(p: Premissas, capex: DetalheCapex): Res
   const valorAVista = p.equipMusculacaoAvista + p.equipPilates + p.equipCardioPesos;
   if (p.modeloEquipamentos === 'leasing') {
     // Prazo 0 = locação contínua: considera as parcelas pagas no horizonte da projeção.
-    const n = p.leasingPrazoMeses > 0 ? Math.round(p.leasingPrazoMeses) : Math.max(0, p.horizonteMeses - p.mesesObra);
+    const n =
+      p.leasingPrazoMeses > 0
+        ? Math.round(p.leasingPrazoMeses)
+        : Math.max(0, p.horizonteMeses - p.mesesObra);
     const vrg =
       p.leasingPrazoMeses > 0 && p.leasingVrgPct > 0
         ? (p.equipMusculacaoPrazo + p.equipPilates + p.equipCardioPesos) * (p.leasingVrgPct / 100)
@@ -339,11 +359,22 @@ export function mesContratoReferenciaMaduro(p: Premissas): number {
  * Juros incorridos no mês (regime de competência, método dos juros efetivos — CPC 48):
  * saldo devedor no início do mês × taxa mensal. Na tabela Price é a parte de juros da parcela.
  */
-export function calcularJurosEquipNoMes(p: Premissas, capex: DetalheCapex, mesOperacao: number): number {
+export function calcularJurosEquipNoMes(
+  p: Premissas,
+  capex: DetalheCapex,
+  mesOperacao: number
+): number {
   if (p.modeloEquipamentos !== 'financiado' || p.financPrazoMeses <= 0) return 0;
   const i = p.financTaxaMensal / 100;
   if (!(i > 0) || mesOperacao < 1 || mesOperacao > p.financPrazoMeses) return 0;
-  return calcularSaldoDevedorPrice(capex.equipamentosFinanciado, i, p.financPrazoMeses, mesOperacao - 1) * i;
+  return (
+    calcularSaldoDevedorPrice(
+      capex.equipamentosFinanciado,
+      i,
+      p.financPrazoMeses,
+      mesOperacao - 1
+    ) * i
+  );
 }
 
 export function calcularJurosEmprestimoNoMes(p: Premissas, mesContrato: number): number {
@@ -358,7 +389,11 @@ export function calcularJurosEmprestimoNoMes(p: Premissas, mesContrato: number):
   return calcularSaldoDevedorPrice(p.emprestimoValor, i, p.emprestimoPrazoMeses, pagas) * i;
 }
 
-export function calcularJurosLuvasNoMes(p: Premissas, capex: DetalheCapex, mesContrato: number): number {
+export function calcularJurosLuvasNoMes(
+  p: Premissas,
+  capex: DetalheCapex,
+  mesContrato: number
+): number {
   const ini = capex.mesPrimeiraParcelaLuvas;
   if (ini === null || !(capex.luvasParcelado > 0)) return 0;
   const i = p.luvasTaxaMensal / 100;

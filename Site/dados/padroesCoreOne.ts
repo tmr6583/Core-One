@@ -1,7 +1,7 @@
 import type { ChavePremissa, Premissas } from './tipos';
 
 export const SCHEMA_VERSION = 2;
-export const VERSAO_APP = '3.2.0';
+export const VERSAO_APP = '3.3.0';
 export const DATA_PADROES = '22-12-2026';
 
 /**
@@ -134,6 +134,7 @@ export const PADROES_CORE_ONE: Premissas = {
   modoProLabore: 'automatico',
   metaFatorRPct: 30,
   proLaboreSocios: 0,
+  numSocios: 3,
   sociosComOutraRendaPF: false,
 
   // 8. Outras Despesas Fixas Mensais (Light B3 2026 + Águas do Rio + UDA ECAD)
@@ -181,42 +182,67 @@ export const PADROES_CORE_ONE: Premissas = {
 /**
  * Presets rápidos de CAPEX Complementar pesquisados.
  */
+/** Campos do CAPEX complementar que os presets Otimista/Realista/Pessimista substituem. */
+const CAMPOS_CAPEX_COMPLEMENTAR = [
+  'equipPilates',
+  'equipCardioPesos',
+  'equipSplits',
+  'equipMobiliarioMacas',
+  'equipTiAcesso',
+  'freteLicencas',
+] as const;
+
+type ValoresCapexComplementar = Pick<Premissas, (typeof CAMPOS_CAPEX_COMPLEMENTAR)[number]>;
+
+/** Soma dos itens do CAPEX complementar de um preset. */
+export function somarCapexComplementar(valores: ValoresCapexComplementar): number {
+  return CAMPOS_CAPEX_COMPLEMENTAR.reduce((acc, k) => acc + valores[k], 0);
+}
+
+const rotuloCapex = (nome: string, valores: ValoresCapexComplementar): string =>
+  `CAPEX ${nome} (R$ ${(somarCapexComplementar(valores) / 1000).toLocaleString('pt-BR', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })} mil)`;
+
+const VALORES_CAPEX_OTIMISTA: ValoresCapexComplementar = {
+  equipPilates: 15000,
+  equipCardioPesos: 27000,
+  equipSplits: 0,
+  equipMobiliarioMacas: 7800,
+  equipTiAcesso: 7000,
+  freteLicencas: 6500,
+};
+
+/** O Realista é sempre o padrão oficial vigente (nunca fica desatualizado em relação a PADROES_CORE_ONE). */
+const VALORES_CAPEX_REALISTA: ValoresCapexComplementar = Object.fromEntries(
+  CAMPOS_CAPEX_COMPLEMENTAR.map((k) => [k, PADROES_CORE_ONE[k]])
+) as unknown as ValoresCapexComplementar;
+
+const VALORES_CAPEX_PESSIMISTA: ValoresCapexComplementar = {
+  equipPilates: 33000,
+  equipCardioPesos: 62000,
+  equipSplits: 0,
+  equipMobiliarioMacas: 36300,
+  equipTiAcesso: 7000,
+  freteLicencas: 14500,
+};
+
 export const PRESETS_CAPEX_COMPLEMENTAR = {
   otimista: {
-    rotulo: 'CAPEX Otimista (R$ 63,3 mil)',
+    rotulo: rotuloCapex('Otimista', VALORES_CAPEX_OTIMISTA),
     descricao: 'Seminovos revisados no Pilates/Cardio e mobiliário/macas enxutos (ar-condicionado já existe no local)',
-    valores: {
-      equipPilates: 15000,
-      equipCardioPesos: 27000,
-      equipSplits: 0,
-      equipMobiliarioMacas: 7800,
-      equipTiAcesso: 7000,
-      freteLicencas: 6500,
-    } satisfies Partial<Premissas>,
+    valores: VALORES_CAPEX_OTIMISTA,
   },
   realista: {
-    rotulo: 'CAPEX Realista (R$ 101,2 mil)',
-    descricao: 'Equipamentos novos padrão comercial — padrão oficial (ar-condicionado já existe no local)',
-    valores: {
-      equipPilates: 24000,
-      equipCardioPesos: 46000,
-      equipSplits: 0,
-      equipMobiliarioMacas: 14200,
-      equipTiAcesso: 7000,
-      freteLicencas: 10000,
-    } satisfies Partial<Premissas>,
+    rotulo: rotuloCapex('Realista', VALORES_CAPEX_REALISTA),
+    descricao: `Valores padrão oficiais de ${DATA_PADROES} (ar-condicionado já existe no local)`,
+    valores: VALORES_CAPEX_REALISTA,
   },
   pessimista: {
-    rotulo: 'CAPEX Pessimista (R$ 152,8 mil)',
+    rotulo: rotuloCapex('Pessimista', VALORES_CAPEX_PESSIMISTA),
     descricao: 'Linha premium topo de gama com margem para extras (ar-condicionado já existe no local)',
-    valores: {
-      equipPilates: 33000,
-      equipCardioPesos: 62000,
-      equipSplits: 0,
-      equipMobiliarioMacas: 36300,
-      equipTiAcesso: 7000,
-      freteLicencas: 14500,
-    } satisfies Partial<Premissas>,
+    valores: VALORES_CAPEX_PESSIMISTA,
   },
 } as const;
 

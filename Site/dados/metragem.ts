@@ -4,6 +4,8 @@
  * (matrícula, IPTU, conferência das cotas pelo arquiteto e enquadramento na SUBVISA-RJ).
  */
 
+import { PADROES_CORE_ONE } from './padroesCoreOne';
+
 export type CategoriaAmbiente = 'treino' | 'pilates' | 'saude' | 'coletiva' | 'apoio' | 'circulacao';
 
 /** Situação do ambiente em relação à zona tracejada "CONFERIR" da planta. */
@@ -23,6 +25,7 @@ export interface Andar {
   nome: string;
   subtitulo: string;
   areaTotal: number;
+  /** Valor padrão da reforma do andar (mesma fonte das premissas: PADROES_CORE_ONE). */
   obraEstimada: number;
   ambientes: Ambiente[];
   /** Observação curta exibida abaixo da tabela do andar. */
@@ -40,7 +43,7 @@ export const ANDARES: Andar[] = [
     nome: 'Térreo',
     subtitulo: 'Lojas 1 + 2',
     areaTotal: 114,
-    obraEstimada: 55000,
+    obraEstimada: PADROES_CORE_ONE.obraTerreo,
     ambientes: [
       { nome: 'Salão de musculação, cardio e funcional', area: 73, aproximada: true, categoria: 'treino', conferir: 'parcial' },
       { nome: 'Sala de Pilates (envidraçada)', area: 20, aproximada: true, categoria: 'pilates', conferir: 'dentro' },
@@ -54,7 +57,7 @@ export const ANDARES: Andar[] = [
     nome: '1º Pavimento',
     subtitulo: 'acima do térreo',
     areaTotal: 90,
-    obraEstimada: 65000,
+    obraEstimada: PADROES_CORE_ONE.obraPavSuperior,
     ambientes: [
       { nome: 'Sala 1', area: 6.2, categoria: 'saude', conferir: 'fora' },
       { nome: 'Sala 2', area: 5.15, categoria: 'saude', conferir: 'fora' },

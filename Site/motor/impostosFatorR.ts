@@ -21,6 +21,11 @@ const FAIXAS_ANEXO_V: ReadonlyArray<readonly [number, number, number]> = [
 ];
 
 export const LIMITE_FATOR_R = 0.28;
+/**
+ * Meta mínima usada para calibrar o pró-labore: o limite legal de 28% + 0,2 p.p. de folga,
+ * para que arredondamentos mensais não derrubem o Fator R para 27,99% (Anexo V).
+ */
+export const META_MINIMA_FATOR_R = 0.282;
 export const LIMITE_SIMPLES_ANUAL = 4_800_000;
 
 // Parâmetros previdenciários e IRRF vigentes em 2026
@@ -46,13 +51,13 @@ export interface EncargosProLaborePF {
 
 /**
  * Calcula INSS (11% limitado ao teto de 2026) e IRRF/DIRPF sobre pró-labore
- * dividido igualmente entre os sócios administradores (padrão: 2 sócios).
+ * dividido igualmente entre os sócios (premissa `numSocios`).
  * Se `sociosComOutraRendaPF === true`, simula a incidência marginal máxima de 27,5%
  * no ajuste anual (DIRPF) para sócios que já possuem outra renda > R$ 7.350/mês.
  */
 export function calcularEncargosProLaborePF(
   proLaboreTotal: number,
-  numSocios: number = 2,
+  numSocios: number,
   sociosComOutraRendaPF: boolean = false
 ): EncargosProLaborePF {
   if (!(proLaboreTotal > 0)) {
@@ -64,7 +69,7 @@ export function calcularEncargosProLaborePF(
   // 1. INSS do contribuinte individual (11% limitado ao teto previdenciário)
   const inssPorSocio = Math.min(brutoPorSocio, TETO_INSS_2026) * ALIQUOTA_INSS_PRO_LABORE;
 
-  let irrfPorSocio = 0;
+  let irrfPorSocio: number;
   if (sociosComOutraRendaPF) {
     // No ajuste anual com outra renda alta na PF, perde o redutor e tributa a margem em 27,5%
     irrfPorSocio = Math.max(0, brutoPorSocio - inssPorSocio) * 0.275;
@@ -133,9 +138,10 @@ export function calcularProLaboreEfetivo(
     return pisoFixo;
   }
   if (!(receitaBrutaMensal > 0)) return pisoFixo;
-  const meta = Math.max(0.28, p.metaFatorRPct / 100);
+  const meta = Math.max(META_MINIMA_FATOR_R, p.metaFatorRPct / 100);
   const necessario = Math.max(0, receitaBrutaMensal * meta - folhaCltElegivel);
-  const arredondado = necessario > 0 ? Math.ceil(necessario / 100) * 100 : 0;
+  // Arredonda para cima em centenas; a tolerância evita que 28.200,000000004 vire 28.300 por erro de ponto flutuante.
+  const arredondado = necessario > 0 ? Math.ceil(necessario / 100 - 1e-9) * 100 : 0;
   return Math.max(pisoFixo, arredondado);
 }
 
@@ -219,7 +225,7 @@ export function calcularOtimizacaoFatorR(
   proLaboreAtual: number,
   anexoAtual: 'III' | 'V' | 'manual',
   aliquotaAtualStudio: number,
-  numSocios: number = 2
+  numSocios: number = p.numSocios
 ): SugestaoOtimizacaoFatorR {
   const fatorRAtual = receitaBrutaTotal > 0 ? folhaAtual / receitaBrutaTotal : 1;
 
@@ -237,7 +243,7 @@ export function calcularOtimizacaoFatorR(
     };
   }
 
-  const meta = Math.max(0.282, p.metaFatorRPct / 100);
+  const meta = Math.max(META_MINIMA_FATOR_R, p.metaFatorRPct / 100);
   const folhaAlvo = receitaBrutaTotal * meta;
   const proLaboreAdicional = Math.max(0, folhaAlvo - folhaAtual);
   const proLaboreSugerido = proLaboreAtual + proLaboreAdicional;
