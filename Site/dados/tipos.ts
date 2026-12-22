@@ -292,6 +292,7 @@ export interface ResultadoRegime {
   custoOutrasDespesas: number;
   custoReposicaoMensal: number;
   custoEquipMensal: number;
+  custoEmprestimoMensal: number;
   opexFixoMensal: number;
   custosTotaisMensal: number;
   resultadoCaixaMensal: number;

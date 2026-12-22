@@ -109,7 +109,15 @@ export const AbasConteudo: React.FC<Props> = ({
   );
   const mcMaduro = calcularMargemContribuicaoRegime(r);
   const totalFixoMes = (l: ResultadoCompleto['fluxoMensal'][number] | undefined) =>
-    l ? l.custoFixoImovel + l.custoFixoEquipe + l.custoFixoOutras + l.parcelaEquipamentos + l.vrgLeasing + l.parcelaLuvas : 0;
+    l
+      ? l.custoFixoImovel +
+        l.custoFixoEquipe +
+        l.custoFixoOutras +
+        l.parcelaEquipamentos +
+        l.vrgLeasing +
+        l.parcelaLuvas +
+        l.parcelaEmprestimo
+      : 0;
   const primeiraOperacao = resultado.fluxoMensal.find((l) => l.fase === 'Operação');
   const custoFixoAbertura = totalFixoMes(primeiraOperacao);
   const linhaComAluguel = resultado.fluxoMensal.find((l) => l.fase === 'Operação' && l.aluguelPago > 0);
@@ -337,7 +345,7 @@ export const AbasConteudo: React.FC<Props> = ({
           <div className="grid-2">
             <CartaoGrafico
               titulo="4. Para Onde Vai Cada Real (DRE Maduro)"
-              subtitulo={`Faturamento de ${brl(r.receitaBrutaTotal)}/mês dividido entre impostos, imóvel, equipe, despesas e ${r.retiradaTotalSociosMensal >= 0 ? 'retirada dos sócios' : 'o prejuízo que sobra aos sócios'}.`}
+              subtitulo={`Faturamento de ${brl(r.receitaBrutaTotal)}/mês dividido entre impostos, imóvel, equipe, despesas e ${r.retiradaTotalSociosMensal >= 0 ? 'retirada dos sócios' : 'o prejuízo que sobra aos sócios'}${r.proLaboreAplicado > 0 ? ` · Pró-labore total: ${brl(r.proLaboreAplicado)}/mês (INSS/IR em Impostos).` : '.'}`}
               guia={{
                 responde: 'Qual parcela do faturamento é consumida por cada grupo de custo?',
                 comoLer: 'A primeira barra verde é a receita bruta total; as barras âmbar mostram os descontos mensais; a última barra é a retirada líquida dos sócios (caixa da empresa + pró-labore líquido).',
@@ -363,7 +371,7 @@ export const AbasConteudo: React.FC<Props> = ({
           <div className="grid-2">
             <CartaoGrafico
               titulo="6. Curva de Lucro por Número de Alunos"
-              subtitulo={`Retirada mensal dos sócios de 0 até 110% da lotação prática (${resultado.capacidade.lotacaoMaximaAlunos} alunos), marcando ${resultado.pontoEquilibrioAlunos !== null ? `o empate (${resultado.pontoEquilibrioAlunos}${curvaLucroAlunos.some((pt) => pt.alunos === resultado.pontoEquilibrioAlunos) ? '' : ', fora da escala do gráfico'})` : 'que não há empate'} e a meta madura (${num(Math.round(r.alunosAtivos))}).`}
+              subtitulo={`Retirada mensal dos sócios de 0 até 110% da lotação prática (${resultado.capacidade.lotacaoMaximaAlunos} alunos), marcando ${resultado.pontoEquilibrioAlunos !== null ? `o empate (${resultado.pontoEquilibrioAlunos}${curvaLucroAlunos.some((pt) => pt.alunos === resultado.pontoEquilibrioAlunos) ? '' : ', fora da escala do gráfico'})` : 'que não há empate'} e a meta madura (${num(Math.round(r.alunosAtivos))}${r.proLaboreAplicado > 0 ? `, pró-labore total ${brl(r.proLaboreAplicado)}/mês` : ''}).`}
               guia={{
                 responde: 'Qual é a margem de segurança do negócio se houver queda no número de alunos?',
                 comoLer: 'O eixo horizontal é a quantidade de alunos ativos e o vertical é o lucro mensal. Onde a linha cruza o zero é o ponto de equilíbrio.',
@@ -580,6 +588,13 @@ export const AbasConteudo: React.FC<Props> = ({
                         <td>(−) Parcela / Leasing dos equipamentos</td>
                         <td className="neg">{brl(-r.custoEquipMensal)}</td>
                         <td>{pct(r.custoEquipMensal / Math.max(1, r.receitaBrutaTotal))}</td>
+                      </tr>
+                    )}
+                    {r.custoEmprestimoMensal > 0 && (
+                      <tr>
+                        <td>(−) Parcela do empréstimo (mês maduro)</td>
+                        <td className="neg">{brl(-r.custoEmprestimoMensal)}</td>
+                        <td>{pct(r.custoEmprestimoMensal / Math.max(1, r.receitaBrutaTotal))}</td>
                       </tr>
                     )}
                     <tr className="total">
@@ -1025,6 +1040,12 @@ export const AbasConteudo: React.FC<Props> = ({
                     <td>{brl(tresCenarios.pessimista.regime.receitaBrutaTotal)}</td>
                     <td><strong>{brl(tresCenarios.base.regime.receitaBrutaTotal)}</strong></td>
                     <td>{brl(tresCenarios.otimista.regime.receitaBrutaTotal)}</td>
+                  </tr>
+                  <tr>
+                    <td>Pró-labore total (Fator R)</td>
+                    <td>{brl(tresCenarios.pessimista.regime.proLaboreAplicado)}</td>
+                    <td><strong>{brl(tresCenarios.base.regime.proLaboreAplicado)}</strong></td>
+                    <td>{brl(tresCenarios.otimista.regime.proLaboreAplicado)}</td>
                   </tr>
                   <tr>
                     <td>Retirada líquida madura (sócios)</td>

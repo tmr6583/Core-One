@@ -145,10 +145,17 @@ export function calcularRegimeComAlunos(
   const custoImovelTotal = calcularCustoImovelMensal(p);
   const custoReposicaoMensal = p.reposicaoEquipAnual / 12;
   const custoOutrasDespesas = calcularOutrasDespesasFixas(p) + custoReposicaoMensal;
-  const custoEquipMensal = calcularParcelaEquipNoMes(p, capex, 1);
+  const mesReferenciaMaduro = mesContratoReferenciaMaduro(p);
+  const kReferenciaMaduro = mesReferenciaMaduro - Math.max(0, Math.round(p.mesesObra));
+  const custoEquipMensal = calcularParcelaEquipNoMes(p, capex, kReferenciaMaduro);
+  const custoEmprestimoMensal = calcularParcelaEmprestimoNoMes(p, mesReferenciaMaduro);
 
   const opexFixoMensal =
-    custoImovelTotal + custoEquipeSemProLabore + custoOutrasDespesas + custoEquipMensal;
+    custoImovelTotal +
+    custoEquipeSemProLabore +
+    custoOutrasDespesas +
+    custoEquipMensal +
+    custoEmprestimoMensal;
 
   const custosTotaisMensal =
     impostoStudio +
@@ -166,24 +173,30 @@ export function calcularRegimeComAlunos(
   const encargosProLaboreMensal = encProLabore.totalEncargos;
   const retiradaTotalSociosMensal = resultadoCaixaMensal + encProLabore.liquidoSocios;
 
-  const mesPosQuitacao =
+  const mesFimEquip =
     p.modeloEquipamentos === 'financiado' && p.financPrazoMeses > 0
-      ? p.financPrazoMeses + 1
+      ? Math.max(0, Math.round(p.mesesObra)) + p.financPrazoMeses
       : p.modeloEquipamentos === 'leasing' && p.leasingPrazoMeses > 0
-        ? p.leasingPrazoMeses + 1
-        : null;
+        ? Math.max(0, Math.round(p.mesesObra)) + p.leasingPrazoMeses
+        : 0;
+  const mesFimEmprestimo =
+    p.emprestimoValor > 0
+      ? Math.max(0, p.emprestimoCarenciaMeses) + Math.max(1, p.emprestimoPrazoMeses)
+      : 0;
+  const ultimoMesDivida = Math.max(mesFimEquip, mesFimEmprestimo);
+  const mesPosQuitacao = ultimoMesDivida > 0 ? ultimoMesDivida + 1 : null;
 
   const resultadoCaixaPosQuitacao =
     mesPosQuitacao !== null
       ? retiradaTotalSociosMensal +
         custoEquipMensal -
-        calcularParcelaEquipNoMes(p, capex, mesPosQuitacao)
+        calcularParcelaEquipNoMes(p, capex, mesPosQuitacao - Math.max(0, Math.round(p.mesesObra))) +
+        custoEmprestimoMensal -
+        calcularParcelaEmprestimoNoMes(p, mesPosQuitacao)
       : null;
 
-  // DRE do mês maduro (competência, CPC 48): a parcela do CDC sai do caixa, mas só os juros
-  // incorridos no mês de referência são despesa; idem para empréstimo e luvas parceladas.
-  const mesReferenciaMaduro = mesContratoReferenciaMaduro(p);
-  const kReferenciaMaduro = mesReferenciaMaduro - Math.max(0, Math.round(p.mesesObra));
+  // DRE do mês maduro (competência, CPC 48): as parcelas de CDC e empréstimo saem do caixa, mas só os juros
+  // incorridos no mês de referência são despesa; idem para luvas parceladas.
   const jurosFinanceirosMesMaduro =
     calcularJurosEquipNoMes(p, capex, kReferenciaMaduro) +
     calcularJurosEmprestimoNoMes(p, mesReferenciaMaduro) +
@@ -195,7 +208,8 @@ export function calcularRegimeComAlunos(
     capex.depreciacaoMensalTotal -
     capex.amortizacaoMensalLuvas -
     capex.amortizacaoMensalPreOp +
-    parcelaEquipEstornada -
+    parcelaEquipEstornada +
+    custoEmprestimoMensal -
     jurosFinanceirosMesMaduro;
 
   const margemCaixaPct = receitaBrutaTotal > 0 ? resultadoCaixaMensal / receitaBrutaTotal : 0;
@@ -232,6 +246,7 @@ export function calcularRegimeComAlunos(
     custoOutrasDespesas,
     custoReposicaoMensal,
     custoEquipMensal,
+    custoEmprestimoMensal,
     opexFixoMensal,
     custosTotaisMensal,
     resultadoCaixaMensal,
@@ -283,6 +298,7 @@ function calcularBalancoUnidades(
     regime.custoImovelTotal +
     custoRecepLimpeza +
     regime.encargosProLaboreMensal +
+    regime.custoEmprestimoMensal +
     p.energiaAguaInternet +
     p.sistemaGestaoAcesso +
     p.contabilidadeMensal +
@@ -792,7 +808,7 @@ export function simularProjeto(entrada?: Partial<Premissas>): ResultadoCompleto 
     }
 
     if (trib.anexo === 'V') mesesNoAnexoV++;
-    if (primeiroMesNoAzul === null && resProj >= 0) primeiroMesNoAzul = m;
+    if (primeiroMesNoAzul === null && resSoc >= 0) primeiroMesNoAzul = m;
     if (paybackSimplesOperacao === null && cumProj >= 0) paybackSimplesOperacao = k;
     if (paybackSociosOperacao === null && teveSaldoNegativoSocios && cumSoc >= 0) {
       paybackSociosOperacao = k;
@@ -863,17 +879,17 @@ export function simularProjeto(entrada?: Partial<Premissas>): ResultadoCompleto 
   const rendaFixa = calcularComparativoRendaFixa(fluxosSociosFinais, p.taxaRendaFixaAnual);
   const taxaDescontoLiquidaAnualPct = rendaFixa.taxaLiquidaEquivalenteAnual * 100;
   const imDescLiq = taxaMensalEquivalente(taxaDescontoLiquidaAnualPct);
-  let dcumProj = fluxosProjetoFinais[0] ?? 0;
+  let dcumSoc = fluxosSociosFinais[0] ?? 0;
   let paybackDescontadoOperacao: number | null = null;
   for (let m = 1; m <= H; m++) {
-    dcumProj += (fluxosProjetoFinais[m] ?? 0) / Math.pow(1 + imDescLiq, m);
-    if (m > p.mesesObra && paybackDescontadoOperacao === null && dcumProj >= 0) {
+    dcumSoc += (fluxosSociosFinais[m] ?? 0) / Math.pow(1 + imDescLiq, m);
+    if (m > p.mesesObra && paybackDescontadoOperacao === null && dcumSoc >= 0) {
       paybackDescontadoOperacao = m - p.mesesObra;
     }
   }
 
   const vplProjeto = calcularVPL(fluxosProjetoFinais, taxaDescontoLiquidaAnualPct);
-  const vplRiscoEmpreendedor = calcularVPL(fluxosProjetoFinais, p.taxaDescontoRiscoAnual);
+  const vplRiscoEmpreendedor = calcularVPL(fluxosSociosFinais, p.taxaDescontoRiscoAnual);
   const tirAnualProjeto = calcularTIRAnual(fluxosProjetoFinais);
   const tirAnualSocios = calcularTIRAnual(fluxosSociosFinais);
 
@@ -909,7 +925,7 @@ export function simularProjeto(entrada?: Partial<Premissas>): ResultadoCompleto 
       receitaStudio: fatia.reduce((a, r) => a + r.receitaStudio, 0),
       receitaSalas: fatia.reduce((a, r) => a + r.receitaSalas, 0),
       receitaTotal: fatia.reduce((a, r) => a + r.receitaTotal, 0),
-      custosTotais: fatia.reduce((a, r) => a + r.custosTotaisComImpostos, 0),
+      custosTotais: fatia.reduce((a, r) => a + r.custosTotaisComImpostos + r.parcelaEmprestimo, 0),
       resultadoSocios: fatia.reduce((a, r) => a + r.resultadoSocios, 0),
       caixaFinalSocios: ultimo.caixaAcumuladoSocios,
     });

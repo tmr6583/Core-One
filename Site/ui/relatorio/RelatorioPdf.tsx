@@ -255,6 +255,9 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
               ...(p.outrasDespesas > 0 ? [['Outras despesas / folga mensal', brl(p.outrasDespesas)] as Linha] : []),
               ['Reposição de equipamentos (mensalizada)', brl(r.custoReposicaoMensal)],
               ['Parcela/leasing de equipamentos', brl(r.custoEquipMensal)],
+              ...(r.custoEmprestimoMensal > 0
+                ? [['Parcela do empréstimo (mês maduro)', brl(r.custoEmprestimoMensal)] as Linha]
+                : []),
               ['OPEX fixo mensal total', brl(r.opexFixoMensal), 'forte'],
               ['Custos totais incl. impostos e pró-labore', brl(r.custosTotaisMensal), 'forte'],
             ]}
