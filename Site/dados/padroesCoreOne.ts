@@ -1,7 +1,7 @@
 import type { ChavePremissa, Premissas } from './tipos';
 
 export const SCHEMA_VERSION = 2;
-export const VERSAO_APP = '3.3.0';
+export const VERSAO_APP = '3.3.1';
 export const DATA_PADROES = '22-12-2026';
 
 /**

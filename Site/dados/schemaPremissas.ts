@@ -2039,7 +2039,7 @@ export function normalizarPremissas(
       typeof valorBruto === 'number'
         ? valorBruto
         : typeof valorBruto === 'string'
-          ? interpretarNumeroTexto(valorBruto)
+          ? interpretarNumeroCampo(valorBruto, schema)
           : NaN;
 
     if (Number.isFinite(numero)) {
@@ -2072,6 +2072,109 @@ export function interpretarNumeroTexto(texto: string): number {
     return Number(t.replace(/\./g, ''));
   }
   return Number(t);
+}
+
+/**
+ * Campo em que o valor aparece e é digitado com separador de milhar (R$, contagens, metros):
+ * passo inteiro e limite máximo a partir de 1.000. Nesses campos "17.000" é dezessete mil.
+ * Taxas e percentuais com casas decimais (passo menor que 1) continuam lendo "1.5" como 1,5.
+ */
+export function campoUsaMilhar(campo: Pick<CampoSchema, 'inteiro' | 'passo' | 'max'>): boolean {
+  const passoInteiro = Boolean(campo.inteiro) || (campo.passo ?? 1) >= 1;
+  return passoInteiro && (campo.max ?? 1e9) >= 1000;
+}
+
+/**
+ * Lê o texto digitado em um campo numérico. Igual a `interpretarNumeroTexto`, mas nos campos
+ * com separador de milhar (`campoUsaMilhar`) um ponto seguido de exatamente 3 dígitos é milhar:
+ * "17.000" → 17000 e "R$ 18.500" → 18500. Sem o campo, vale a regra geral.
+ */
+export function interpretarNumeroCampo(
+  texto: string,
+  campo?: Pick<CampoSchema, 'inteiro' | 'passo' | 'max'>
+): number {
+  const t = texto.trim().replace(/\s|R\$|%/g, '');
+  if (campo && campoUsaMilhar(campo) && /^[-+]?\d{1,3}\.\d{3}$/.test(t)) {
+    return Number(t.replace('.', ''));
+  }
+  return interpretarNumeroTexto(texto);
+}
+
+/**
+ * Texto para editar um número no campo: vírgula decimal e, nos campos com separador de milhar,
+ * ponto de milhar ("16.850", "17.000,5"). O texto volta ao mesmo número por `interpretarNumeroCampo`.
+ */
+export function formatarNumeroCampo(
+  valor: number,
+  campo?: Pick<CampoSchema, 'inteiro' | 'passo' | 'max'>
+): string {
+  if (!Number.isFinite(valor)) return '0';
+  if (campo && campoUsaMilhar(campo)) {
+    return valor.toLocaleString('pt-BR', { maximumFractionDigits: 6, useGrouping: true });
+  }
+  return String(valor).replace('.', ',');
+}
+
+export interface PremissasValidadas {
+  premissas: Premissas;
+  /** Campos com valor ausente do padrão ou inválido (texto, fora dos limites, opção inexistente): voltaram ao padrão. */
+  restaurados: ChavePremissa[];
+  /** Campos aceitos com ajuste de formato (número inteiro arredondado). */
+  ajustados: ChavePremissa[];
+}
+
+/**
+ * Valida premissas vindas de fora (arquivo JSON ou link). Diferente de `normalizarPremissas`, que
+ * aproxima do limite o que o usuário digita, aqui um valor inválido ou fora dos limites volta ao
+ * valor padrão: aluguel −5 não vira aluguel zero. Campos ausentes ficam com o padrão.
+ */
+export function validarPremissasExternas(
+  entrada: Partial<Record<string, unknown>> | null | undefined
+): PremissasValidadas {
+  const restaurados: ChavePremissa[] = [];
+  const ajustados: ChavePremissa[] = [];
+  const resultado: Record<string, unknown> = { ...PADROES_CORE_ONE };
+  const mapa = entrada && typeof entrada === 'object' ? (entrada as Record<string, unknown>) : {};
+
+  for (const chave of Object.keys(PADROES_CORE_ONE) as ChavePremissa[]) {
+    if (!Object.prototype.hasOwnProperty.call(mapa, chave) || mapa[chave] === undefined) continue;
+    const bruto = mapa[chave];
+    const schema = MAPA_CAMPOS[chave];
+    if (!schema) continue;
+
+    if (schema.tipo === 'booleano') {
+      if (typeof bruto === 'boolean') resultado[chave] = bruto;
+      else if (bruto === 'sim' || bruto === 'true') resultado[chave] = true;
+      else if (bruto === 'nao' || bruto === 'false') resultado[chave] = false;
+      else restaurados.push(chave);
+      continue;
+    }
+
+    if (schema.tipo === 'select') {
+      const validos = (schema.opcoes ?? []).map((o) => o.valor);
+      if (validos.includes(bruto as string)) resultado[chave] = bruto;
+      else restaurados.push(chave);
+      continue;
+    }
+
+    const numero =
+      typeof bruto === 'number'
+        ? bruto
+        : typeof bruto === 'string'
+          ? interpretarNumeroCampo(bruto, schema)
+          : NaN;
+    const minimo = schema.min ?? 0;
+    const maximo = schema.max ?? 1e9;
+    if (!Number.isFinite(numero) || numero < minimo || numero > maximo) {
+      restaurados.push(chave);
+      continue;
+    }
+    const final = schema.inteiro ? Math.round(numero) : numero;
+    if (final !== numero) ajustados.push(chave);
+    resultado[chave] = final;
+  }
+
+  return { premissas: resultado as unknown as Premissas, restaurados, ajustados };
 }
 
 /**

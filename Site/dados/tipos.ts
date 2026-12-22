@@ -429,7 +429,13 @@ export interface ResultadoCompleto {
   paybackSociosOperacao: number | null;
   paybackSociosAssinatura: number | null;
   paybackDescontadoOperacao: number | null;
+  /** VPL do projeto (fluxos sem o empréstimo) à taxa líquida da renda fixa. */
   vplProjeto: number;
+  /**
+   * VPL dos sócios (fluxos com o empréstimo) à taxa líquida da renda fixa: é o "acima da Renda
+   * Fixa" mostrado na tela. Igual a `vplProjeto` quando não há empréstimo.
+   */
+  vplSocios: number;
   vplRiscoEmpreendedor: number;
   tirAnualProjeto: number | null;
   tirAnualSocios: number | null;

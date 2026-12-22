@@ -1,4 +1,4 @@
-import type { CampoSchema } from '../dados/tipos';
+import type { CampoSchema, ResultadoCompleto } from '../dados/tipos';
 
 export function brl(v: number): string {
   // Arredonda antes para não exibir "-R$ 0" em valores entre −0,5 e 0
@@ -66,9 +66,35 @@ export function numBr(v: number): string {
 export const DEFINICAO_PONTO_EQUILIBRIO =
   'menor número de alunos, em regime maduro, com que a retirada total dos sócios (sobra de caixa + pró-labore líquido) não fica negativa';
 
-/** Nota exibida onde aparecem payback descontado e MOIC. */
-export const NOTA_RETORNO_SOCIOS =
-  'inclui a venda do negócio (se informada) e a devolução da caução no último mês.';
+/**
+ * Parcela dos aparelhos para o comparativo de modalidades: quantidade, valor e meses do contrato
+ * (ex.: "6x de R$ 18.062 (M3 a M8) · quitado antes da maturidade"). À vista: "—".
+ */
+export function descreverParcelaEquipamentos(res: ResultadoCompleto): string {
+  const linhas = res.fluxoMensal.filter((l) => l.parcelaEquipamentos > 0.005);
+  const primeira = linhas[0];
+  const ultima = linhas[linhas.length - 1];
+  if (!primeira || !ultima) return '—';
+  const faixa =
+    primeira.mesContrato === ultima.mesContrato
+      ? `M${primeira.mesContrato}`
+      : `M${primeira.mesContrato} a M${ultima.mesContrato}`;
+  const quitado = ultima.mesContrato < res.regime.mesReferenciaMaduro;
+  return `${linhas.length}x de ${brl(primeira.parcelaEquipamentos)} (${faixa})${quitado ? ' · quitado antes da maturidade' : ''}`;
+}
+
+/**
+ * Nota exibida onde aparecem payback descontado e MOIC: só quando há venda do negócio ou caução
+ * a devolver no último mês (sem elas não há o que avisar). Sem ponto final.
+ */
+export function notaRetornoSocios(valorVendaFinal: number, caucaoValor: number): string | null {
+  const venda = valorVendaFinal > 0;
+  const caucao = caucaoValor > 0;
+  if (venda && caucao) return 'inclui a venda do negócio e a devolução da caução no último mês';
+  if (venda) return 'inclui a venda do negócio no último mês';
+  if (caucao) return 'inclui a devolução da caução no último mês';
+  return null;
+}
 
 /** Rótulos de origem dos valores (documento/premissa/estimativa), usados em tabelas e PDF. */
 export const ROTULO_ORIGEM = {

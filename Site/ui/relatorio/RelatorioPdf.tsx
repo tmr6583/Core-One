@@ -25,7 +25,7 @@ import {
   DEFINICAO_PONTO_EQUILIBRIO,
   formatarValorCampo,
   mesesTxt,
-  NOTA_RETORNO_SOCIOS,
+  notaRetornoSocios,
   num,
   numBr,
   pct,
@@ -80,7 +80,7 @@ const LINHAS_TRES_CENARIOS = (p: Premissas): LinhaCenario[] => [
     'TIR anual dos sócios',
     (x) => (x.tirAnualSocios !== null ? pct(x.tirAnualSocios) : (x.observacaoTirSocios ?? '—')),
   ],
-  ['VPL (taxa líquida da renda fixa)', (x) => brl(x.vplProjeto)],
+  ['VPL dos sócios (taxa líquida da renda fixa)', (x) => brl(x.vplSocios)],
   [`VPL (TMA de risco ${p.taxaDescontoRiscoAnual}% a.a.)`, (x) => brl(x.vplRiscoEmpreendedor)],
   [`Caixa final líquido (M${p.horizonteMeses})`, (x) => brl(x.caixaFinalLiquidoSocios)],
 ];
@@ -169,6 +169,7 @@ interface PropsApendice {
 
 export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
   const p = resultado.premissas;
+  const notaRetorno = notaRetornoSocios(resultado.valorVendaFinal, resultado.capex.caucaoValor);
   const r = resultado.regime;
   const cap = resultado.capacidade;
   const cx = resultado.capex;
@@ -456,7 +457,7 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
               ['Payback simples do projeto (operação)', mesesTxt(resultado.paybackSimplesOperacao)],
               [
                 'Payback descontado (operação)',
-                `${mesesTxt(resultado.paybackDescontadoOperacao)} (${NOTA_RETORNO_SOCIOS})`,
+                `${mesesTxt(resultado.paybackDescontadoOperacao)}${notaRetorno ? ` (${notaRetorno})` : ''}`,
               ],
               [
                 'Primeiro mês no azul (contrato)',
@@ -468,10 +469,19 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
                 `${resultado.tirAnualSocios !== null ? pct(resultado.tirAnualSocios) : (resultado.observacaoTirSocios ?? '—')} / ${resultado.tirAnualProjeto !== null ? pct(resultado.tirAnualProjeto) : (resultado.observacaoTirProjeto ?? '—')}`,
               ],
               [
-                'VPL (taxa líquida da renda fixa)',
-                brl(resultado.vplProjeto),
-                sinal(resultado.vplProjeto) as 'pos' | 'neg',
+                'VPL dos sócios (taxa líquida da renda fixa)',
+                brl(resultado.vplSocios),
+                sinal(resultado.vplSocios) as 'pos' | 'neg',
               ],
+              ...(p.emprestimoValor > 0
+                ? [
+                    [
+                      'VPL do projeto sem o empréstimo (mesma taxa)',
+                      brl(resultado.vplProjeto),
+                      sinal(resultado.vplProjeto) as 'pos' | 'neg',
+                    ] as [string, string, 'pos' | 'neg'],
+                  ]
+                : []),
               [
                 `VPL (TMA de risco ${p.taxaDescontoRiscoAnual}% a.a.)`,
                 brl(resultado.vplRiscoEmpreendedor),
@@ -480,7 +490,7 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
               [
                 'MOIC dos sócios',
                 resultado.moicSocios !== null
-                  ? `${num(resultado.moicSocios, 2)}x (${NOTA_RETORNO_SOCIOS})`
+                  ? `${num(resultado.moicSocios, 2)}x${notaRetorno ? ` (${notaRetorno})` : ''}`
                   : '—',
               ],
               [
@@ -934,7 +944,8 @@ export const ApendiceRelatorio: React.FC<PropsApendice> = ({ resultado }) => {
               </li>
               <li>
                 <b>TIR / VPL / MOIC:</b> taxa anual de retorno, valor presente líquido e múltiplo do
-                capital aportado. MOIC e payback descontado {NOTA_RETORNO_SOCIOS}
+                capital aportado. Quando informadas, a venda do negócio e a devolução da caução
+                entram no último mês do MOIC e do payback descontado.
               </li>
             </ul>
           </div>

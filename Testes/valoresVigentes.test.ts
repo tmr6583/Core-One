@@ -97,6 +97,9 @@ describe('Valores vigentes (padrões de 22-12-2026)', () => {
     expect(res.paybackSociosAssinatura).toBe(35);
     expect(res.paybackDescontadoOperacao).toBe(38);
     expect(res.tirAnualSocios!).toBeCloseTo(0.3789, 3);
+    // VPL dos sócios (com o empréstimo) = "acima da Renda Fixa" da tela e do PDF; o do projeto não tem o empréstimo
+    expect(res.vplSocios).toBeCloseTo(246058.98, 0);
+    expect(res.rendaFixa.ganhoAcimaRendaFixaHoje).toBeCloseTo(246058.98, 0);
     expect(res.vplProjeto).toBeCloseTo(265279.94, 0);
     expect(res.vplRiscoEmpreendedor).toBeCloseTo(144314.92, 0);
     expect(res.caixaFinalLiquidoSocios).toBeCloseTo(484016.86, 0);

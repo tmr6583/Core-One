@@ -29,13 +29,25 @@ O GitHub Actions (`.github/workflows/verificar.yml`) roda `npm run verify` a cad
 
 ## Publicação
 
-O conteúdo publicado no GitHub Pages é o build gerado por `npm run build` (`index.html`, `assets/` e os arquivos de `public/`), mais o `.nojekyll`. O script `Scripts/publicar-site.ps1` roda `npm run verify`, limpa a publicação anterior e copia o código, este README e o build novo para a `main`, para não deixar arquivos antigos no site.
+O conteúdo publicado no GitHub Pages é o build gerado por `npm run build` (`index.html`, `assets/` e os arquivos de `public/`), mais o `.nojekyll`. O script `Scripts/publicar-site.ps1` roda `npm run verify`, limpa a publicação anterior e copia o código, este README e o build novo para a `main`, para não deixar arquivos antigos no site. Depois do envio, o script espera o GitHub Pages servir o build novo e confere a versão, os arquivos essenciais (HTTP 200) e o resultado da CI na `main`. Se algo não bater, ele termina com erro.
 
 Documentos internos do projeto não fazem parte deste repositório.
 
 ## Histórico de versões
 
 A versão aparece no rodapé do site e no PDF (`VERSAO_APP` em `Site/dados/padroesCoreOne.ts`, igual a `version` do `package.json`). Cada versão tem uma tag `vX.Y.Z` no Git.
+
+### 3.3.1 (22-12-2026)
+
+Correções da revisão do site no ar:
+
+- **Números digitados:** nos campos em R$ e de quantidade, "17.000" passou a ser dezessete mil (antes virava 17). Também são aceitos "R$ 18.500" e "17.000,50". Os campos mostram o separador de milhar ("16.850"). Taxas com casas decimais continuam aceitando "1.5" e "1,5".
+- **VPL igual na tela e no PDF:** o PDF passou a mostrar o VPL dos sócios (R$ 246.059 nos padrões), o mesmo "acima da Renda Fixa" da tela. Quando há empréstimo, o VPL do projeto sem o empréstimo aparece numa linha separada.
+- **Arquivo ou link com valor inválido:** o campo volta ao valor padrão, em vez de ir para o limite (aluguel negativo não vira aluguel zero). O aviso lista os campos pelo nome, inclusive os que vieram com texto no lugar de número.
+- **Arquivo que não é JSON:** mensagem em português, sem o erro técnico do navegador.
+- **Celular:** o cabeçalho deixou de ficar fixo e ficou mais compacto; as abas grudam no topo da tela. No tablet, as abas e o painel ficam logo abaixo do cabeçalho, mesmo quando os botões ocupam duas linhas.
+- **Textos:** o comparativo de formas de compra mostra as parcelas dos aparelhos (ex.: "6x de R$ 18.062 (M3 a M8) · quitado antes da maturidade") em vez de "R$ 0"; a DRE separa o Simples do estúdio e o das salas; a nota sobre venda do negócio e caução só aparece quando elas existem.
+- **Publicação:** o script confere o site no ar e a CI depois de publicar.
 
 ### 3.3.0 (22-12-2026)
 

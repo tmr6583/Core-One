@@ -1,6 +1,6 @@
 {
   "name": "core-one-simulador",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "private": true,
   "type": "module",
   "description": "Core One — Simulador Financeiro Interativo, Gráficos e Tendências de Negócio",
