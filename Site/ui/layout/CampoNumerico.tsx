@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatarNumeroCampo, interpretarNumeroCampo } from '../../dados/schemaPremissas';
 import type { CampoSchema, OrigemBalizador } from '../../dados/tipos';
 import { ROTULO_ORIGEM } from '../formatadores';
 
@@ -15,13 +16,9 @@ const BADGE_ORIGEM: Record<OrigemBalizador, { classe: string; texto: string }> =
   pesquisa: { classe: 'badge-pesq', texto: ROTULO_ORIGEM.pesquisa },
 };
 
-function formatarNumeroEdicao(v: number): string {
-  if (!Number.isFinite(v)) return '0';
-  return String(v).replace('.', ',');
-}
-
 export const CampoPremissaUI: React.FC<Props> = ({ campo, valor, valorPadrao, onChange }) => {
   const editado = valor !== valorPadrao;
+  const formatarNumeroEdicao = (v: number) => formatarNumeroCampo(v, campo);
   const [texto, setTexto] = useState<string>(
     typeof valor === 'number' ? formatarNumeroEdicao(valor) : String(valor)
   );
@@ -29,9 +26,9 @@ export const CampoPremissaUI: React.FC<Props> = ({ campo, valor, valorPadrao, on
 
   useEffect(() => {
     if (!focado && typeof valor === 'number') {
-      setTexto(formatarNumeroEdicao(valor));
+      setTexto(formatarNumeroCampo(valor, campo));
     }
-  }, [valor, focado]);
+  }, [valor, focado, campo]);
 
   const confirmarTexto = () => {
     setFocado(false);
@@ -42,9 +39,8 @@ export const CampoPremissaUI: React.FC<Props> = ({ campo, valor, valorPadrao, on
       setTexto(formatarNumeroEdicao(fallback));
       return;
     }
-    // Aceita vírgula decimal pt-BR ou ponto
-    const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo;
-    const parsed = Number(normalizado);
+    // Aceita "16.850", "16850", "17.000,50", "R$ 18.500" e ponto decimal nas taxas ("1.5")
+    const parsed = interpretarNumeroCampo(limpo, campo);
     if (!Number.isFinite(parsed)) {
       setTexto(formatarNumeroEdicao(Number(valor)));
       return;
@@ -86,8 +82,7 @@ export const CampoPremissaUI: React.FC<Props> = ({ campo, valor, valorPadrao, on
                 onChange={(e) => {
                   const v = e.target.value;
                   setTexto(v);
-                  const norm = v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v;
-                  const n = Number(norm);
+                  const n = interpretarNumeroCampo(v, campo);
                   if (v.trim() !== '' && Number.isFinite(n)) {
                     const min = campo.min ?? 0;
                     const max = campo.max ?? 1e9;
@@ -145,7 +140,7 @@ export const CampoPremissaUI: React.FC<Props> = ({ campo, valor, valorPadrao, on
             type="button"
             className="link-reset"
             onClick={() => onChange(valorPadrao)}
-            title={`Restaurar valor padrão (${String(valorPadrao)})`}
+            title={`Restaurar valor padrão (${typeof valorPadrao === 'number' ? formatarNumeroEdicao(valorPadrao) : String(valorPadrao)})`}
           >
             Editado · Restaurar padrão
           </button>

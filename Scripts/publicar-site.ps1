@@ -10,6 +10,69 @@ param(
 $ErrorActionPreference = "Stop"
 
 $raiz = Split-Path -Parent $PSScriptRoot
+$urlSite = "https://tmr6583.github.io/Core-One/"
+
+function Get-TextoUrl {
+    param([string]$Url, [int]$TimeoutSec = 60)
+    $resp = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec $TimeoutSec -Headers @{ "Cache-Control" = "no-cache" }
+    $conteudo = $resp.Content
+    if ($conteudo -is [byte[]]) { $conteudo = [System.Text.Encoding]::UTF8.GetString($conteudo) }
+    return [string]$conteudo
+}
+
+# Depois do push: espera o GitHub Pages servir o build novo e confere versão e arquivos essenciais.
+# Se algo não bater, o script termina com erro (a publicação não é dada como concluída).
+function Confirm-SiteNoAr {
+    param([string]$DistDir, [string]$Versao, [int]$LimiteSegundos = 420)
+    $indexLocal = Get-Content -Raw -Encoding UTF8 -Path (Join-Path $DistDir "index.html")
+    $jsEsperado = [regex]::Match($indexLocal, 'assets/index-[A-Za-z0-9_-]+\.js').Value
+    $cssEsperado = [regex]::Match($indexLocal, 'assets/index-[A-Za-z0-9_-]+\.css').Value
+    if (-not $jsEsperado) { throw "Não encontrei o arquivo JS em dist/index.html." }
+
+    $inicio = Get-Date
+    while ($true) {
+        try {
+            $html = Get-TextoUrl -Url ($urlSite + "?v=" + [guid]::NewGuid().ToString("N")) -TimeoutSec 30
+            if ($html.Contains($jsEsperado)) { break }
+        } catch { }
+        if (((Get-Date) - $inicio).TotalSeconds -gt $LimiteSegundos) {
+            throw "O site no ar ainda não mostra o build novo ($jsEsperado) depois de $LimiteSegundos s. Verifique o GitHub Pages (Actions > pages-build-deployment)."
+        }
+        Start-Sleep -Seconds 15
+    }
+
+    $essenciais = @($jsEsperado, $cssEsperado, "Logo.jpg", "favicon-32.png", "icon-192.png", "apple-touch-icon.png", "og-core-one.jpg") | Where-Object { $_ }
+    foreach ($arquivo in $essenciais) {
+        $resp = Invoke-WebRequest -Uri ($urlSite + $arquivo) -UseBasicParsing -Method Head -TimeoutSec 30
+        if ($resp.StatusCode -ne 200) { throw "No ar, $arquivo respondeu HTTP $($resp.StatusCode)." }
+    }
+    $js = Get-TextoUrl -Url ($urlSite + $jsEsperado)
+    if (-not $js.Contains($Versao)) { throw "O JS no ar não contém a versão $Versao." }
+    if ($js -match $padraoNomes) { throw "TRAVA DE PRIVACIDADE: nome de pessoa encontrado no JS publicado." }
+    Write-Host "Conferido no ar: versão $Versao, $jsEsperado e $($essenciais.Count) arquivos essenciais com HTTP 200."
+}
+
+# Espera o workflow "Verificar" (CI) do último commit da main terminar e falha se ele falhar.
+function Confirm-CiMain {
+    param([string]$Repo, [string]$Sha, [int]$LimiteSegundos = 480)
+    $inicio = Get-Date
+    while ($true) {
+        $runs = gh run list -R $Repo -b main -w "Verificar" -L 5 --json headSha,status,conclusion,databaseId | ConvertFrom-Json
+        $run = $runs | Where-Object { $_.headSha -eq $Sha } | Select-Object -First 1
+        if ($run -and $run.status -eq "completed") {
+            if ($run.conclusion -ne "success") {
+                throw "CI (Verificar) da main terminou com '$($run.conclusion)'. Veja: gh run view $($run.databaseId) -R $Repo --log-failed"
+            }
+            Write-Host "CI (Verificar) da main: sucesso."
+            return
+        }
+        if (((Get-Date) - $inicio).TotalSeconds -gt $LimiteSegundos) {
+            Write-Warning "CI (Verificar) da main ainda não terminou depois de $LimiteSegundos s; confira depois com: gh run list -R $Repo -b main"
+            return
+        }
+        Start-Sleep -Seconds 20
+    }
+}
 $padraoNomes = "Nathalia|Amorim|Saterf"
 Push-Location $raiz
 try {
@@ -77,11 +140,19 @@ try {
             if (git status --porcelain) {
                 Write-Host "4/4 Enviando para o GitHub Pages..."
                 git commit -m $Mensagem --quiet
+                if ($LASTEXITCODE -ne 0) { throw "Falha no git commit. Publicação cancelada." }
                 git push --quiet
-                Write-Host "Site publicado com sucesso! Em 1 a 2 minutos: https://tmr6583.github.io/Core-One/"
+                if ($LASTEXITCODE -ne 0) { throw "Falha no git push. O site não foi atualizado." }
+                $shaPublicado = (git rev-parse HEAD).Trim()
+                Write-Host "Enviado ($shaPublicado). Conferindo o site no ar..."
             } else {
-                Write-Host "Nenhuma alteração no código nem no build; site não foi modificado."
+                $shaPublicado = (git rev-parse HEAD).Trim()
+                Write-Host "Nenhuma alteração no código nem no build; conferindo o site no ar mesmo assim..."
             }
+            $versao = (Get-Content -Raw -Encoding UTF8 (Join-Path $raiz "package.json") | ConvertFrom-Json).version
+            Confirm-SiteNoAr -DistDir $distDir -Versao $versao
+            Confirm-CiMain -Repo $repoPublico -Sha $shaPublicado
+            Write-Host "Site publicado e conferido: $urlSite (versão $versao)"
         } finally {
             Pop-Location
         }

@@ -28,6 +28,7 @@ import {
 } from '../../motor/capexFinanciamento';
 import {
   brl,
+  descreverParcelaEquipamentos,
   brl2,
   DEFINICAO_PONTO_EQUILIBRIO,
   formatarValorCampo,
@@ -613,11 +614,12 @@ export const AbasConteudo: React.FC<Props> = ({
                     </tr>
                     <tr>
                       <td>
-                        (−) Simples Nacional (Estúdio Anexo {r.anexoSimples}{' '}
-                        {pct(r.aliquotaSimplesEfetiva)}
-                        {p.numSalas > 0 && r.anexoSalas !== r.anexoSimples
-                          ? ` · Salas Anexo ${r.anexoSalas} ${pct(r.aliquotaSimplesSalas)}`
-                          : ''}
+                        (−) Simples Nacional (
+                        {r.sublocacao.impostoSalas > 0
+                          ? r.anexoSalas !== r.anexoSimples
+                            ? `estúdio Anexo ${r.anexoSimples} ${pct(r.aliquotaSimplesEfetiva)} ${brl(r.impostoStudio)} + salas Anexo ${r.anexoSalas} ${pct(r.aliquotaSimplesSalas)} ${brl(r.sublocacao.impostoSalas)}`
+                            : `Anexo ${r.anexoSimples} ${pct(r.aliquotaSimplesEfetiva)} · estúdio ${brl(r.impostoStudio)} + salas ${brl(r.sublocacao.impostoSalas)}`
+                          : `Anexo ${r.anexoSimples} ${pct(r.aliquotaSimplesEfetiva)}`}
                         )
                       </td>
                       <td className="neg">{brl(-(r.impostoStudio + r.sublocacao.impostoSalas))}</td>
@@ -1076,7 +1078,7 @@ export const AbasConteudo: React.FC<Props> = ({
                   <tr>
                     <th>Modalidade</th>
                     <th>Desembolso Abertura</th>
-                    <th>Parcela / Aluguel Mensal</th>
+                    <th>Parcelas dos aparelhos</th>
                     <th>Dinheiro Necessário</th>
                     <th>Retirada Sócios/mês (madura)</th>
                     <th>Payback</th>
@@ -1091,7 +1093,7 @@ export const AbasConteudo: React.FC<Props> = ({
                     >
                       <td>{m.rotulo}</td>
                       <td>{brl(m.resultado.capex.capexImediatoAbertura)}</td>
-                      <td>{brl(m.resultado.regime.custoEquipMensal)}</td>
+                      <td>{descreverParcelaEquipamentos(m.resultado)}</td>
                       <td>{brl(m.resultado.exposicaoMaximaCaixa)}</td>
                       <td
                         className={

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { PREMISSAS_REFERENCIA } from './fixtures/premissasReferencia';
 import { HASH_PADROES, SCHEMA_VERSION } from '../Site/dados/padroesCoreOne';
-import { interpretarNumeroTexto, normalizarPremissas } from '../Site/dados/schemaPremissas';
+import {
+  interpretarNumeroTexto,
+  MAPA_CAMPOS,
+  normalizarPremissas,
+} from '../Site/dados/schemaPremissas';
 import { explicarTirIndefinida, simularProjeto } from '../Site/motor';
 import {
   calcularEncargosProLaborePF,
@@ -142,9 +146,10 @@ describe('Importação de cenário e link', () => {
     });
     expect(lido.avisos.join(' ')).toMatch(/versão anterior/);
     expect(lido.avisos.join(' ')).toMatch(/valores padrão diferentes/);
-    expect(lido.avisos.join(' ')).toMatch(/luvasEntradaPct/);
-    expect(lido.avisos.join(' ')).toMatch(/modeloEquipamentos/);
-    expect(lido.premissas.luvasEntradaPct).toBe(100);
+    // v3.3.1: valor fora dos limites volta ao padrão (não ao limite) e o aviso usa o rótulo do campo
+    expect(lido.avisos.join(' ')).toContain(MAPA_CAMPOS.luvasEntradaPct.rotulo);
+    expect(lido.avisos.join(' ')).toContain(MAPA_CAMPOS.modeloEquipamentos.rotulo);
+    expect(lido.premissas.luvasEntradaPct).toBe(PADROES_CORE_ONE.luvasEntradaPct);
   });
 
   it('link: ida e volta e recusa de versão mais nova', () => {

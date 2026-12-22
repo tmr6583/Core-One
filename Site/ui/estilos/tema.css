@@ -239,8 +239,8 @@ select {
 
 .sidebar-col {
   position: sticky;
-  top: 76px;
-  max-height: calc(100vh - 90px);
+  top: calc(var(--altura-topo, 72px) + 4px);
+  max-height: calc(100vh - var(--altura-topo, 72px) - 18px);
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -372,6 +372,35 @@ select {
   gap: 10px;
 }
 
+/* Celular: o cabeçalho deixa de ficar fixo e fica compacto (antes ocupava ~30% da tela ao rolar).
+   As abas passam a grudar no topo da tela. */
+@media (max-width: 680px) {
+  .topbar {
+    position: static;
+  }
+  .topbar-inner {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .brand-logo {
+    height: 34px;
+  }
+  .brand-title {
+    font-size: 15px;
+  }
+  .brand-sub {
+    font-size: 11px;
+  }
+  .topbar-actions {
+    margin-left: 0;
+    gap: 6px;
+  }
+  .topbar-actions .btn {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+}
+
 @media (max-width: 1320px) {
   .kpi-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -474,8 +503,15 @@ select {
   box-shadow: var(--shadow);
   overflow-x: auto;
   position: sticky;
-  top: 72px;
+  top: var(--altura-topo, 72px);
   z-index: 25;
+}
+
+/* No celular o cabeçalho não é fixo: as abas grudam no topo da tela */
+@media (max-width: 680px) {
+  .tabs-bar {
+    top: 0;
+  }
 }
 
 /* Abas com aparência de botão: fundo e borda visíveis, sombra leve, elevação no hover e afundamento no clique */

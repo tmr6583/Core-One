@@ -7,7 +7,7 @@ import {
   brl2,
   DEFINICAO_PONTO_EQUILIBRIO,
   mesesTxt,
-  NOTA_RETORNO_SOCIOS,
+  notaRetornoSocios,
   num,
   pct,
 } from '../formatadores';
@@ -44,6 +44,7 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
   const folhaCltElegivel = regime.folhaCltElegivel;
   const lucroBrutoReceita = regime.receitaBrutaTotal;
   const totalRecebidoSocios = rendaFixa.totalAportadoSocios + resultado.caixaFinalLiquidoSocios;
+  const notaRetorno = notaRetornoSocios(resultado.valorVendaFinal, capex.caucaoValor);
   const desembolsoBolsoDia0 = Math.max(0, capex.capexImediatoAbertura - p.emprestimoValor);
   const excessoEmprestimo = Math.max(0, p.emprestimoValor - capex.capexImediatoAbertura);
   // Último mês com parcela de equipamento: se anterior ao mês maduro, o CDC/leasing já quitou
@@ -205,7 +206,8 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
           </span>
           <span className="kpi-hint">
             Payback descontado (Renda Fixa líq.):{' '}
-            <strong>{mesesTxt(resultado.paybackDescontadoOperacao)}</strong> ({NOTA_RETORNO_SOCIOS})
+            <strong>{mesesTxt(resultado.paybackDescontadoOperacao)}</strong>
+            {notaRetorno ? ` (${notaRetorno}).` : '.'}
           </span>
           <span className="kpi-hint">
             <strong>Premissa:</strong> {baseCenario}.
@@ -280,7 +282,7 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
             Cada R$ 1 aportado retorna{' '}
             <strong>{resultado.moicSocios !== null ? brl2(resultado.moicSocios) : '—'}</strong> em{' '}
             {p.horizonteMeses}m (aportado {brl(rendaFixa.totalAportadoSocios)} · saldo+aportes{' '}
-            {brl(totalRecebidoSocios)}); {NOTA_RETORNO_SOCIOS}
+            {brl(totalRecebidoSocios)}){notaRetorno ? `; ${notaRetorno}.` : '.'}
           </span>
           <span className="kpi-hint">
             <strong>Premissa:</strong> {baseCenario}.

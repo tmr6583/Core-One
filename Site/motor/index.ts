@@ -916,6 +916,7 @@ export function simularProjeto(entrada?: Partial<Premissas>): ResultadoCompleto 
   }
 
   const vplProjeto = calcularVPL(fluxosProjetoFinais, taxaDescontoLiquidaAnualPct);
+  const vplSocios = calcularVPL(fluxosSociosFinais, taxaDescontoLiquidaAnualPct);
   const vplRiscoEmpreendedor = calcularVPL(fluxosSociosFinais, p.taxaDescontoRiscoAnual);
   const tirAnualProjeto = calcularTIRAnual(fluxosProjetoFinais);
   const tirAnualSocios = calcularTIRAnual(fluxosSociosFinais);
@@ -1019,6 +1020,7 @@ export function simularProjeto(entrada?: Partial<Premissas>): ResultadoCompleto 
         : null,
     paybackDescontadoOperacao,
     vplProjeto,
+    vplSocios,
     vplRiscoEmpreendedor,
     tirAnualProjeto,
     tirAnualSocios,

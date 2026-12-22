@@ -32,7 +32,7 @@ import {
   carregarTemaLocal,
   codificarOverridesUrl,
   decodificarOverridesUrl,
-  lerArquivoCenarioJson,
+  lerTextoArquivoCenario,
   montarArquivoCenarioJson,
   salvarCenariosSalvos,
   salvarEstadoLocal,
@@ -86,6 +86,24 @@ export const App: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toastTimer = useRef<number | null>(null);
+  const topoRef = useRef<HTMLElement>(null);
+
+  // Altura real do cabeçalho em --altura-topo: as abas e o painel fixos ficam logo abaixo dele
+  // mesmo quando os botões quebram em duas linhas (tablet). No celular o cabeçalho não é fixo.
+  useEffect(() => {
+    const topo = topoRef.current;
+    if (!topo) return;
+    const aplicar = () =>
+      document.documentElement.style.setProperty(
+        '--altura-topo',
+        `${Math.ceil(topo.getBoundingClientRect().height)}px`
+      );
+    aplicar();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observador = new ResizeObserver(aplicar);
+    observador.observe(topo);
+    return () => observador.disconnect();
+  }, []);
 
   // Recálculo diferido garante digitação sem nenhum atraso no cursor
   const premissasDiferidas = useDeferredValue(premissas);
@@ -201,16 +219,18 @@ export const App: React.FC = () => {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result));
-        const { nome, premissas: novas, avisos } = lerArquivoCenarioJson(parsed);
+        const { nome, premissas: novas, avisos } = lerTextoArquivoCenario(String(reader.result));
         const anterior = { ...premissas };
         setPremissas(normalizarPremissas(novas));
         const textoAvisos = avisos.length > 0 ? ` Atenção: ${avisos.join(' ')}` : '';
         mostrarToast(`Cenário "${nome}" importado.${textoAvisos}`, () => setPremissas(anterior));
       } catch (err) {
-        mostrarToast(err instanceof Error ? err.message : 'Erro ao ler arquivo JSON.');
+        mostrarToast(
+          err instanceof Error ? err.message : 'Não foi possível ler o arquivo de cenário.'
+        );
       }
     };
+    reader.onerror = () => mostrarToast('Não foi possível abrir o arquivo selecionado.');
     reader.readAsText(arq);
     e.target.value = '';
   };
@@ -251,7 +271,7 @@ export const App: React.FC = () => {
 
   return (
     <>
-      <header className="topbar no-print">
+      <header className="topbar no-print" ref={topoRef}>
         <div className="topbar-inner">
           <div className="brand-box">
             <img src="./Logo.jpg" alt="Core One — Studio de Movimento" className="brand-logo" />

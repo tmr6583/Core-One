@@ -5,7 +5,12 @@ import {
   SCHEMA_VERSION,
   VERSAO_APP,
 } from '../dados/padroesCoreOne';
-import { extrairOverrides, normalizarPremissas } from '../dados/schemaPremissas';
+import {
+  extrairOverrides,
+  MAPA_CAMPOS,
+  normalizarPremissas,
+  validarPremissasExternas,
+} from '../dados/schemaPremissas';
 import type { CenarioSalvo, Premissas } from '../dados/tipos';
 
 const STORAGE_OVERRIDES = 'core-one-v2-overrides';
@@ -133,7 +138,8 @@ export function decodificarOverridesUrl(codigo: string): Premissas | null {
     }
     // Link gerado por uma versão mais nova do simulador: o formato pode não ser compatível.
     if (typeof parsed.v === 'number' && parsed.v > SCHEMA_VERSION) return null;
-    return normalizarPremissas({ ...PADROES_CORE_ONE, ...parsed.o });
+    // Valor inválido ou fora dos limites no link volta ao padrão (não vira o limite do campo)
+    return validarPremissasExternas(parsed.o).premissas;
   } catch {
     return null;
   }
@@ -166,21 +172,31 @@ export function montarArquivoCenarioJson(nome: string, premissas: Premissas): Ar
   };
 }
 
-/** O valor do arquivo foi aceito como veio (depois da normalização)? */
-function valorAceito(bruto: unknown, normalizado: unknown): boolean {
-  if (typeof bruto === 'number') return bruto === normalizado;
-  if (typeof bruto === 'boolean') return bruto === normalizado;
-  if (typeof bruto === 'string') {
-    return typeof normalizado === 'string' ? bruto === normalizado : true;
-  }
-  return false;
-}
-
 export interface CenarioImportado {
   nome: string;
   premissas: Premissas;
   /** Avisos não bloqueantes para mostrar ao usuário (versão antiga, padrões diferentes, campos ignorados). */
   avisos: string[];
+}
+
+/** Rótulos dos campos para os avisos (no máximo 6, depois "e mais N"). */
+function listarRotulos(chaves: string[]): string {
+  const rotulos = chaves.map((k) => MAPA_CAMPOS[k as keyof Premissas]?.rotulo ?? k);
+  const extra = rotulos.length > 6 ? ` e mais ${rotulos.length - 6}` : '';
+  return rotulos.slice(0, 6).join('; ') + extra;
+}
+
+/** Lê o texto de um arquivo de cenário (JSON). Erros sempre com mensagem em português. */
+export function lerTextoArquivoCenario(texto: string): CenarioImportado {
+  let bruto: unknown;
+  try {
+    bruto = JSON.parse(texto);
+  } catch {
+    throw new Error(
+      'Não foi possível ler o arquivo: ele não é um JSON de cenário válido. Use um arquivo gerado pelo botão "Baixar JSON".'
+    );
+  }
+  return lerArquivoCenarioJson(bruto);
 }
 
 export function lerArquivoCenarioJson(raw: unknown): CenarioImportado {
@@ -226,16 +242,15 @@ export function lerArquivoCenarioJson(raw: unknown): CenarioImportado {
     throw new Error('Este arquivo não contém premissas reconhecidas da Core One.');
   }
 
-  const premissas = normalizarPremissas({ ...PADROES_CORE_ONE, ...fonte });
-  const ignorados = Object.keys(fonte).filter(
-    (k) =>
-      Object.prototype.hasOwnProperty.call(PADROES_CORE_ONE, k) &&
-      fonte[k] !== undefined &&
-      !valorAceito(fonte[k], premissas[k as keyof Premissas])
-  );
-  if (ignorados.length > 0) {
+  const { premissas, restaurados, ajustados } = validarPremissasExternas(fonte);
+  if (restaurados.length > 0) {
     avisos.push(
-      `${ignorados.length} campo(s) com valor inválido ou fora dos limites foram ajustados: ${ignorados.slice(0, 6).join(', ')}${ignorados.length > 6 ? '…' : ''}.`
+      `${restaurados.length === 1 ? '1 campo com valor inválido ou fora dos limites voltou' : `${restaurados.length} campos com valor inválido ou fora dos limites voltaram`} ao valor padrão: ${listarRotulos(restaurados)}.`
+    );
+  }
+  if (ajustados.length > 0) {
+    avisos.push(
+      `${ajustados.length === 1 ? '1 campo foi arredondado' : `${ajustados.length} campos foram arredondados`} para número inteiro: ${listarRotulos(ajustados)}.`
     );
   }
 
