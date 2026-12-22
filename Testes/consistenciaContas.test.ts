@@ -27,7 +27,7 @@ describe('Consistência das contas (revisão final)', () => {
       res.capex.luvasEntradaOuAvista +
       p.caucaoMeses * p.aluguelMensal;
     expect(res.capex.capexImediatoAbertura).toBeCloseTo(total, 6);
-    expect(res.capex.capexImediatoAbertura).toBeCloseTo(244131.8, 2);
+    expect(res.capex.capexImediatoAbertura).toBeCloseTo(252100, 2);
   });
 
   it('capacidade: grade, vagas, física e prática', () => {
@@ -146,6 +146,7 @@ describe('Consistência das contas (revisão final)', () => {
       reposicaoEquipAnual: 0,
       churnMensalPct: 0,
       luvasParcelas: 0,
+      modeloEquipamentos: 'avista',
       emprestimoValor: 0,
       horizonteMeses: 24,
     });

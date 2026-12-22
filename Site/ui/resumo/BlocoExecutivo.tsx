@@ -34,6 +34,7 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
   const folhaCltElegivel = Math.max(0, regime.folhaElegivelFatorR - regime.proLaboreAplicado);
   const lucroBrutoReceita = regime.receitaBrutaTotal;
   const totalRecebidoSocios = rendaFixa.totalAportadoSocios + resultado.caixaFinalLiquidoSocios;
+  const desembolsoBolsoDia0 = Math.max(0, capex.capexImediatoAbertura - p.emprestimoValor);
   const alunosEsperados = Math.round(regime.alunosAtivos);
   const textoSalas =
     p.numSalas > 0
@@ -192,9 +193,14 @@ export const BlocoExecutivo: React.FC<Props> = ({ resultado, veredito, onAplicar
       {/* 2ª linha de KPIs — Visão de Investidor */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <span className="kpi-label">Desembolso de Abertura (Dia 0)</span>
-          <span className="kpi-valor tabular">{brl(capex.capexImediatoAbertura)}</span>
+          <span className="kpi-label">
+            {p.emprestimoValor > 0 ? 'Desembolso do Bolso (Dia 0)' : 'Desembolso de Abertura (Dia 0)'}
+          </span>
+          <span className="kpi-valor tabular">{brl(desembolsoBolsoDia0)}</span>
           <span className="kpi-hint">
+            {p.emprestimoValor > 0
+              ? `Abertura bruta ${brl(capex.capexImediatoAbertura)} − Emprést. ${brl(p.emprestimoValor)}. `
+              : ''}
             Obra {brl(capex.obraTotal)} + equip. {brl(capex.equipamentosEntradaOuAvista)} + luvas{' '}
             {brl(capex.luvasEntradaOuAvista)} + frete/pré-op {brl(capex.freteLicencas + capex.custosPreOperacionais)}
             {capex.caucaoValor > 0 ? ` + caução ${brl(capex.caucaoValor)}` : ''}.

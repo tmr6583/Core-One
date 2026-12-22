@@ -59,8 +59,18 @@ describe('Renda Fixa, Financiamentos, TIR e Persistência', () => {
     );
 
     // CDC bancário (taxa > 0) incide sobre o preço à vista; parcelamento sem juros (taxa = 0) usa preço a prazo
-    const cdcComJuros = simularProjeto({ modeloEquipamentos: 'financiado', financTaxaMensal: 1.95 });
-    const parcSemJuros = simularProjeto({ modeloEquipamentos: 'financiado', financTaxaMensal: 0 });
+    const cdcComJuros = simularProjeto({
+      modeloEquipamentos: 'financiado',
+      financTaxaMensal: 1.95,
+      equipMusculacaoAvista: 74527.2,
+      equipMusculacaoPrazo: 84690,
+    });
+    const parcSemJuros = simularProjeto({
+      modeloEquipamentos: 'financiado',
+      financTaxaMensal: 0,
+      equipMusculacaoAvista: 74527.2,
+      equipMusculacaoPrazo: 84690,
+    });
     expect(cdcComJuros.capex.equipamentosTotalLista).toBeLessThan(
       parcSemJuros.capex.equipamentosTotalLista
     );
